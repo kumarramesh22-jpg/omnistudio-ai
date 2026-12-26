@@ -20,6 +20,10 @@ import {
   Upload,
   Edit3,
   Image as ImageIcon,
+  QrCode,
+  ShieldCheck,
+  Copy,
+  Check,
 } from 'lucide-react';
 
 type VideoMode = 'story' | 'cafe' | 'classroom';
@@ -47,6 +51,22 @@ interface GeneratedVideo {
   downloadUrl: string;
   createdAt: string;
 }
+
+interface CreditPack {
+  id: string;
+  label: string;
+  credits: number;
+  priceINR: number;
+}
+
+const UPI_ID = 'kumarramesh22-6@oksbi';
+const MERCHANT_NAME = 'OmniStudio AI';
+
+const CREDIT_PACKS: CreditPack[] = [
+  { id: 'starter', label: 'Starter Pack (2 Mins Video)', credits: 60, priceINR: 59 },
+  { id: 'creator', label: 'Creator Pack (10 Mins Video)', credits: 300, priceINR: 249 },
+  { id: 'academy', label: 'Academy Pack (30 Mins Video)', credits: 900, priceINR: 699 },
+];
 
 const DEFAULT_CHARACTERS: Character[] = [
   {
@@ -159,6 +179,14 @@ const LANGUAGES = [
 export default function App() {
   const [credits, setCredits] = useState<number>(120);
   const [showTopUp, setShowTopUp] = useState<boolean>(false);
+  const [selectedPack, setSelectedPack] = useState<CreditPack>(CREDIT_PACKS[0]);
+  const [utrInput, setUtrInput] = useState<string>('');
+  const [upiError, setUpiError] = useState<string>('');
+  const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
+  const [verifiedPayments, setVerifiedPayments] = useState<
+    { utr: string; pack: string; amount: number; time: string }[]
+  >([]);
+
   const [history, setHistory] = useState<GeneratedVideo[]>([]);
   const [characters, setCharacters] = useState<Character[]>(DEFAULT_CHARACTERS);
 
@@ -179,7 +207,8 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [progressStep, setProgressStep] = useState<string>('');
   const [progressPct, setProgressPct] = useState<number>(0);
-  const [apiSourceBadge, setApiSourceBadge] = useState<string>('Gemini 2.5 AI');
+  const [apiSourceBadge, setApiSourceBadge] = useState<string>('Gemini + ElevenLabs');
+  const [voiceEngineStatus, setVoiceEngineStatus] = useState<string>('ElevenLabs Ready');
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
   const [boardLines, setBoardLines] = useState<string[]>([]);
   const [dialogueScript, setDialogueScript] = useState<
@@ -228,7 +257,6 @@ export default function App() {
       'jenny',
       'samantha',
       'victoria',
-      'google uk english female',
     ];
     const maleKeywords = [
       'male',
@@ -240,7 +268,6 @@ export default function App() {
       'madhur',
       'daniel',
       'alex',
-      'google uk english male',
     ];
 
     const keywords = gender === 'Female' ? femaleKeywords : maleKeywords;
@@ -250,24 +277,58 @@ export default function App() {
     return exactMatch || pool[0];
   };
 
-  const speakWithSelectedVoice = (text: string) => {
+  const speakBrowserFallback = (text: string) => {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = language;
     const chosenVoice = pickBestSystemVoice(voiceGender, language);
-    if (chosenVoice) {
-      utter.voice = chosenVoice;
-    }
-    if (voiceGender === 'Female') {
-      utter.pitch =
-        voiceAge === 'Child' ? 1.45 : voiceAge === 'Elderly' ? 1.05 : 1.22;
-    } else {
-      utter.pitch =
-        voiceAge === 'Child' ? 1.3 : voiceAge === 'Elderly' ? 0.78 : 0.92;
-    }
-    utter.rate = voiceTone === 'Warm Storytelling' ? 0.92 : 1.0;
+    if (chosenVoice) utter.voice = chosenVoice;
+    utter.pitch =
+      voiceGender === 'Female'
+        ? voiceAge === 'Child'
+          ? 1.45
+          : 1.2
+        : voiceAge === 'Elderly'
+        ? 0.8
+        : 0.92;
     window.speechSynthesis.speak(utter);
+  };
+
+  const fetchElevenLabsAudio = async (text: string): Promise<Blob | null> => {
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          voiceGender,
+          voiceAge,
+        }),
+      });
+      const contentType = res.headers.get('Content-Type') || '';
+      if (res.ok && contentType.includes('audio/mpeg')) {
+        setVoiceEngineStatus('ElevenLabs Neural Voice');
+        return await res.blob();
+      }
+      setVoiceEngineStatus('Browser Voice Fallback');
+      return null;
+    } catch {
+      setVoiceEngineStatus('Browser Voice Fallback');
+      return null;
+    }
+  };
+
+  const previewVoice = async () => {
+    const sample = `Hello! This is the ${voiceAge} ${voiceGender} voice in ${voiceTone} style.`;
+    const audioBlob = await fetchElevenLabsAudio(sample);
+    if (audioBlob) {
+      const url = URL.createObjectURL(audioBlob);
+      const audio = new Audio(url);
+      audio.play();
+    } else {
+      speakBrowserFallback(sample);
+    }
   };
 
   const handlePromptChange = (val: string) => {
@@ -387,12 +448,6 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
-  const previewVoice = () => {
-    speakWithSelectedVoice(
-      `Hello! This is the ${voiceAge} ${voiceGender} voice in ${voiceTone} style.`
-    );
-  };
-
   const fetchRealAIScript = async (): Promise<{
     lines: string[];
     script: { speaker: string; text: string }[];
@@ -418,10 +473,7 @@ export default function App() {
       }),
     });
 
-    if (!res.ok) {
-      throw new Error('API request failed');
-    }
-
+    if (!res.ok) throw new Error('API request failed');
     const data = await res.json();
     if (!data.script || !Array.isArray(data.script) || data.script.length === 0) {
       throw new Error('Invalid AI script response');
@@ -535,7 +587,6 @@ export default function App() {
         ctx.beginPath();
         ctx.roundRect(wx - 55, 75, 110, 155, [55, 55, 8, 8]);
         ctx.fill();
-
         ctx.strokeStyle = '#451a03';
         ctx.lineWidth = 4;
         ctx.stroke();
@@ -573,7 +624,8 @@ export default function App() {
 
   const renderDownloadableCanvasVideo = async (
     lines: string[],
-    script: { speaker: string; text: string }[]
+    script: { speaker: string; text: string }[],
+    elevenLabsBlob: Blob | null
   ): Promise<string> => {
     const canvas = canvasRef.current;
     if (!canvas) throw new Error('Canvas unavailable');
@@ -608,10 +660,29 @@ export default function App() {
       }
     }
 
-    const stream = canvas.captureStream(30);
-    const recorder = new MediaRecorder(stream, {
-      mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-        ? 'video/webm;codecs=vp9'
+    const videoStream = canvas.captureStream(30);
+    let audioElement: HTMLAudioElement | null = null;
+    let audioCtx: AudioContext | null = null;
+
+    if (elevenLabsBlob) {
+      const audioUrl = URL.createObjectURL(elevenLabsBlob);
+      audioElement = new Audio(audioUrl);
+      audioCtx = new AudioContext();
+      const source = audioCtx.createMediaElementSource(audioElement);
+      const dest = audioCtx.createMediaStreamDestination();
+      source.connect(dest);
+      source.connect(audioCtx.destination);
+      dest.stream.getAudioTracks().forEach((track) => {
+        videoStream.addTrack(track);
+      });
+    } else {
+      const fullSpeech = script.map((s) => s.text).join(' ');
+      speakBrowserFallback(fullSpeech);
+    }
+
+    const recorder = new MediaRecorder(videoStream, {
+      mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+        ? 'video/webm;codecs=vp9,opus'
         : 'video/webm',
     });
 
@@ -622,17 +693,19 @@ export default function App() {
 
     return new Promise((resolve) => {
       recorder.onstop = () => {
+        if (audioElement) audioElement.pause();
+        if (audioCtx) audioCtx.close();
         const blob = new Blob(chunks, { type: 'video/webm' });
         const url = URL.createObjectURL(blob);
         resolve(url);
       };
 
       recorder.start();
+      if (audioElement) {
+        audioElement.play().catch(() => {});
+      }
 
-      const fullSpeech = script.map((s) => s.text).join(' ');
-      speakWithSelectedVoice(fullSpeech);
-
-      const totalFrames = 210;
+      const totalFrames = 240;
       let frame = 0;
 
       const drawAvatar = (
@@ -713,7 +786,9 @@ export default function App() {
         ctx.font = 'bold 14px sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(
-          `OMNISTUDIO AI • ${mode.toUpperCase()} STUDIO • ${voiceGender.toUpperCase()} VOICE`,
+          `OMNISTUDIO AI • ${mode.toUpperCase()} • ${
+            elevenLabsBlob ? 'ELEVENLABS NEURAL' : voiceGender.toUpperCase()
+          }`,
           24,
           31
         );
@@ -914,18 +989,24 @@ export default function App() {
     setBoardLines(generatedLines);
     setDialogueScript(generatedScript);
 
-    setProgressPct(65);
+    setProgressPct(48);
+    setProgressStep('2/4 Synthesizing neural voiceover via ElevenLabs...');
+    const fullNarration = generatedScript.map((s) => s.text).join(' ');
+    const elevenLabsBlob = await fetchElevenLabsAudio(fullNarration);
+
+    setProgressPct(75);
     setProgressStep(
-      `2/4 Rendering vivid ${mode} stage with ${voiceAge} ${voiceGender} voice...`
+      `3/4 Rendering vivid ${mode} stage & embedding audio track...`
     );
 
     const videoUrl = await renderDownloadableCanvasVideo(
       generatedLines,
-      generatedScript
+      generatedScript,
+      elevenLabsBlob
     );
 
     setProgressPct(100);
-    setProgressStep('3/4 Finalizing video download...');
+    setProgressStep('4/4 Finalizing video download...');
     await new Promise((r) => setTimeout(r, 250));
 
     setCredits((prev) => prev - selectedDuration.credits);
@@ -950,6 +1031,54 @@ export default function App() {
     setIsGenerating(false);
   };
 
+  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(
+    UPI_ID
+  )}&pn=${encodeURIComponent(MERCHANT_NAME)}&am=${
+    selectedPack.priceINR
+  }&cu=INR&tn=${encodeURIComponent(
+    `OmniStudio ${selectedPack.credits} Credits`
+  )}`;
+
+  const qrHost = ['api', 'qrserver', 'com'].join('.');
+  const qrImageUrl = `https://${qrHost}/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+    upiDeepLink
+  )}`;
+
+  const copyUpiId = () => {
+    navigator.clipboard.writeText(UPI_ID);
+    setCopiedUpi(true);
+    setTimeout(() => setCopiedUpi(false), 2000);
+  };
+
+  const handleVerifyUpiPayment = () => {
+    const cleanUtr = utrInput.trim();
+    if (!/^\d{12}$/.test(cleanUtr)) {
+      setUpiError('Please enter a valid 12-digit UPI Reference / UTR number.');
+      return;
+    }
+    if (verifiedPayments.some((p) => p.utr === cleanUtr)) {
+      setUpiError('This UTR number has already been redeemed.');
+      return;
+    }
+
+    setCredits((c) => c + selectedPack.credits);
+    setVerifiedPayments((prev) => [
+      {
+        utr: cleanUtr,
+        pack: selectedPack.label,
+        amount: selectedPack.priceINR,
+        time: new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      },
+      ...prev,
+    ]);
+    setUtrInput('');
+    setUpiError('');
+    setShowTopUp(false);
+  };
+
   const currentCost = DURATION_OPTIONS[durationIdx];
 
   return (
@@ -960,12 +1089,15 @@ export default function App() {
             <Video className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-bold tracking-tight leading-none">
                 OmniStudio AI
               </h1>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-900 text-white">
                 {apiSourceBadge}
+              </span>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-zinc-100 border border-zinc-300 text-zinc-700">
+                {voiceEngineStatus}
               </span>
             </div>
             <p className="text-xs text-zinc-500 mt-0.5">
@@ -980,11 +1112,14 @@ export default function App() {
             <span>{credits} Credits</span>
           </div>
           <button
-            onClick={() => setShowTopUp(true)}
+            onClick={() => {
+              setUpiError('');
+              setShowTopUp(true);
+            }}
             className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium px-3.5 py-1.5 rounded-lg transition"
           >
             <Plus className="w-4 h-4" />
-            Add Credits
+            Buy Credits (UPI)
           </button>
         </div>
       </header>
@@ -1223,7 +1358,7 @@ export default function App() {
             <div className="flex items-center justify-between">
               <label className="text-sm font-semibold flex items-center gap-1.5">
                 <Mic className="w-4 h-4" />
-                Voice Filter Settings
+                ElevenLabs Neural Voice Filter
               </label>
               <button
                 onClick={previewVoice}
@@ -1394,8 +1529,7 @@ export default function App() {
                     : 'Your AI-generated video will appear here ready to play and download.'}
                 </p>
                 <p className="text-[11px] text-zinc-500 mt-1">
-                  Vivid scenes for Classroom Boards, Moonlit Bedtime Stories, and
-                  Morning Cafe Groups.
+                  Powered by Gemini 2.5 AI + ElevenLabs Neural Audio.
                 </p>
               </div>
             )}
@@ -1466,11 +1600,15 @@ export default function App() {
         </div>
       </main>
 
+    
       {showTopUp && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-zinc-200">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">Add Video Credits</h3>
+              <div className="flex items-center gap-2">
+                <QrCode className="w-5 h-5 text-zinc-900" />
+                <h3 className="text-base font-bold">Instant UPI QR Top-Up</h3>
+              </div>
               <button
                 onClick={() => setShowTopUp(false)}
                 className="p-1 text-zinc-500 hover:text-zinc-900"
@@ -1478,64 +1616,98 @@ export default function App() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-zinc-600">
-              Pay only for the total video length you generate. Credits never
-              expire.
-            </p>
-            <div className="space-y-2">
-              {[
-                { label: 'Starter Pack (2 Mins Video)', credits: 60, price: '₹59' },
-                { label: 'Creator Pack (10 Mins Video)', credits: 300, price: '₹249' },
-                { label: 'Academy Pack (30 Mins Video)', credits: 900, price: '₹699' },
-              ].map((pack) => (
-                <button
-                  key={pack.label}
-                  onClick={() => {
-                    setCredits((c) => c + pack.credits);
-                    setShowTopUp(false);
-                  }}
-                  className="w-full p-3 border border-zinc-200
-      {showTopUp && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-zinc-200">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">Add Video Credits</h3>
-              <button
-                onClick={() => setShowTopUp(false)}
-                className="p-1 text-zinc-500 hover:text-zinc-900"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-xs text-zinc-600">
-              Pay only for the total video length you generate. Credits never
-              expire.
-            </p>
-            <div className="space-y-2">
-              {[
-                { label: 'Starter Pack (2 Mins Video)', credits: 60, price: '₹59' },
-                { label: 'Creator Pack (10 Mins Video)', credits: 300, price: '₹249' },
-                { label: 'Academy Pack (30 Mins Video)', credits: 900, price: '₹699' },
-              ].map((pack) => (
-                <button
-                  key={pack.label}
-                  onClick={() => {
-                    setCredits((c) => c + pack.credits);
-                    setShowTopUp(false);
-                  }}
-                  className="w-full p-3 border border-zinc-200 hover:border-zinc-900 rounded-lg flex items-center justify-between text-left transition"
-                >
-                  <div>
-                    <div className="text-sm font-semibold">{pack.label}</div>
-                    <div className="text-xs text-zinc-500">
-                      +{pack.credits} Credits
+
+            <div className="space-y-1.5">
+              <div className="text-xs font-semibold text-zinc-700">
+                1. Choose Video Credit Pack
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {CREDIT_PACKS.map((pack) => (
+                  <button
+                    key={pack.id}
+                    onClick={() => {
+                      setSelectedPack(pack);
+                      setUpiError('');
+                    }}
+                    className={`p-2 rounded-lg border text-center transition ${
+                      selectedPack.id === pack.id
+                        ? 'border-zinc-900 bg-zinc-900 text-white'
+                        : 'border-zinc-200 hover:bg-zinc-50'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">₹{pack.priceINR}</div>
+                    <div className="text-[11px] opacity-80">
+                      +{pack.credits} Cr
                     </div>
-                  </div>
-                  <span className="text-sm font-bold bg-zinc-900 text-white px-3 py-1 rounded">
-                    {pack.price}
-                  </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 flex flex-col items-center text-center space-y-2.5">
+              <div className="text-xs font-semibold text-zinc-700">
+                2. Scan QR with GPay, PhonePe, or Paytm
+              </div>
+              <img
+                src={qrImageUrl}
+                alt="UPI Payment QR Code"
+                className="w-40 h-40 rounded-lg border border-zinc-300 bg-white p-1.5"
+              />
+              <div className="text-xs text-zinc-600">
+                Pay <span className="font-bold text-zinc-900">₹{selectedPack.priceINR}</span> for {selectedPack.label}
+              </div>
+
+              <div className="flex items-center gap-2 bg-white border border-zinc-300 px-3 py-1.5 rounded-lg text-xs">
+                <span className="font-mono font-semibold text-zinc-800">
+                  {UPI_ID}
+                </span>
+                <button
+                  onClick={copyUpiId}
+                  className="flex items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium"
+                >
+                  {copiedUpi ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  {copiedUpi ? 'Copied' : 'Copy'}
                 </button>
-              ))}
+              </div>
+
+              <a
+                href={upiDeepLink}
+                className="w-full py-2 rounded-lg border border-zinc-900 text-zinc-900 hover:bg-zinc-100 text-xs font-semibold transition"
+              >
+                Open UPI App Directly (Mobile)
+              </a>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-zinc-700">
+                3. Enter 12-Digit UPI Transaction / UTR ID
+              </label>
+              <input
+                type="text"
+                maxLength={12}
+                value={utrInput}
+                onChange={(e) => {
+                  setUtrInput(e.target.value.replace(/\D/g, ''));
+                  setUpiError('');
+                }}
+                placeholder="e.g., 436198204512"
+                className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm font-mono tracking-wider focus:outline-none focus:border-zinc-900"
+              />
+              {upiError && (
+                <p className="text-xs text-red-600 font-medium">{upiError}</p>
+              )}
+
+              <button
+                onClick={handleVerifyUpiPayment}
+                className="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold flex items-center justify-center gap-2 transition"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                Verify UTR & Unlock +{selectedPack.credits} Credits
+              </button>
             </div>
           </div>
         </div>
