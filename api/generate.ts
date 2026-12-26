@@ -11,8 +11,15 @@ export default async function handler(req: Request) {
   }
 
   try {
-    const { prompt, language, mode, characters, durationSec, voiceGender, voiceAge } =
-      await req.json();
+    const {
+      prompt,
+      language,
+      mode,
+      characters,
+      durationSec,
+      voiceGender,
+      voiceAge,
+    } = await req.json();
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -43,9 +50,10 @@ Rules:
 - If mode is "story", write an engaging moral story narrated warmly in the requested language.
 - Write ALL spoken "text" strictly in the requested language (${language}).`;
 
-    const endpoint =
-      'https://googleapis.com' +
-      encodeURIComponent(apiKey);
+    const host = ['generativelanguage', 'googleapis', 'com'].join('.');
+    const endpoint = `https://${host}/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+      apiKey
+    )}`;
 
     const geminiRes = await fetch(endpoint, {
       method: 'POST',
