@@ -19,6 +19,7 @@ import {
   X,
   Upload,
   Edit3,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 type VideoMode = 'story' | 'cafe' | 'classroom';
@@ -172,6 +173,7 @@ export default function App() {
   const [voiceTone, setVoiceTone] = useState<string>('Clear Teacher');
   const [durationIdx, setDurationIdx] = useState<number>(0);
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
+  const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -186,6 +188,7 @@ export default function App() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const bgInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) return;
@@ -374,6 +377,16 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
+  const handleCustomBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCustomBgUrl(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const previewVoice = () => {
     speakWithSelectedVoice(
       `Hello! This is the ${voiceAge} ${voiceGender} voice in ${voiceTone} style.`
@@ -421,15 +434,21 @@ export default function App() {
     };
   };
 
-  // Rich Visual Scene Background Painters for the Video Stage
   const drawRichSceneBackdrop = (
     ctx: CanvasRenderingContext2D,
     w: number,
     h: number,
-    frame: number
+    frame: number,
+    bgImage: HTMLImageElement | null
   ) => {
+    if (bgImage && bgImage.complete && bgImage.naturalWidth > 0) {
+      ctx.drawImage(bgImage, 0, 0, w, h);
+      ctx.fillStyle = 'rgba(9, 9, 11, 0.35)';
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
+
     if (mode === 'classroom') {
-      // Warm Academic Studio Wall Gradient (Deep Indigo-Slate to Teal)
       const wallGrad = ctx.createLinearGradient(0, 0, w, h);
       wallGrad.addColorStop(0, '#0f172a');
       wallGrad.addColorStop(0.5, '#1e293b');
@@ -437,21 +456,18 @@ export default function App() {
       ctx.fillStyle = wallGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Soft overhead spotlight glow
       const spot = ctx.createRadialGradient(w * 0.25, 60, 20, w * 0.25, 160, 320);
       spot.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
       spot.addColorStop(1, 'rgba(15, 23, 42, 0)');
       ctx.fillStyle = spot;
       ctx.fillRect(0, 0, w, h);
 
-      // Wooden Classroom Floor / Podium Base
       const floorGrad = ctx.createLinearGradient(0, h - 110, 0, h);
       floorGrad.addColorStop(0, '#78350f');
       floorGrad.addColorStop(1, '#451a03');
       ctx.fillStyle = floorGrad;
       ctx.fillRect(0, h - 105, w, 105);
     } else if (mode === 'story') {
-      // Vivid Starry Twilight & Golden Moon Bedtime Backdrop
       const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
       skyGrad.addColorStop(0, '#1e1b4b');
       skyGrad.addColorStop(0.55, '#4c1d95');
@@ -459,7 +475,6 @@ export default function App() {
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Glowing Golden Moon
       const moonX = w - 120;
       const moonY = 115;
       const moonGlow = ctx.createRadialGradient(moonX, moonY, 15, moonX, moonY, 95);
@@ -476,7 +491,6 @@ export default function App() {
       ctx.arc(moonX, moonY, 34, 0, Math.PI * 2);
       ctx.fill();
 
-      // Twinkling Animated Stars
       const starCoords = [
         [90, 95],
         [210, 130],
@@ -496,7 +510,6 @@ export default function App() {
         }
       });
 
-      // Rolling Twilight Hills
       ctx.fillStyle = '#1e1b4b';
       ctx.beginPath();
       ctx.moveTo(0, h);
@@ -506,7 +519,6 @@ export default function App() {
       ctx.closePath();
       ctx.fill();
     } else {
-      // Warm Vibrant Morning Cafe Interior (Amber, Terracotta & Espresso)
       const cafeGrad = ctx.createLinearGradient(0, 0, w, h);
       cafeGrad.addColorStop(0, '#451a03');
       cafeGrad.addColorStop(0.5, '#7c2d12');
@@ -514,7 +526,6 @@ export default function App() {
       ctx.fillStyle = cafeGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Sunlit Cafe Arched Windows in Background
       const winPositions = [w * 0.22, w * 0.5, w * 0.78];
       winPositions.forEach((wx) => {
         const winGrad = ctx.createLinearGradient(0, 75, 0, 240);
@@ -525,13 +536,11 @@ export default function App() {
         ctx.roundRect(wx - 55, 75, 110, 155, [55, 55, 8, 8]);
         ctx.fill();
 
-        // Window pane crossbars
         ctx.strokeStyle = '#451a03';
         ctx.lineWidth = 4;
         ctx.stroke();
       });
 
-      // Warm Wooden Cafe Table Surface across mid-lower stage
       const tableGrad = ctx.createLinearGradient(0, h * 0.5, 0, h);
       tableGrad.addColorStop(0, '#b45309');
       tableGrad.addColorStop(0.3, '#78350f');
@@ -539,7 +548,6 @@ export default function App() {
       ctx.fillStyle = tableGrad;
       ctx.fillRect(0, h * 0.5, w, h * 0.5);
 
-      // Steaming Coffee Cups on Table
       [w * 0.32, w * 0.68].forEach((cupX, idx) => {
         const cupY = h * 0.53;
         ctx.fillStyle = '#fef3c7';
@@ -547,13 +555,17 @@ export default function App() {
         ctx.roundRect(cupX - 16, cupY, 32, 22, [2, 2, 10, 10]);
         ctx.fill();
 
-        // Rising animated steam wisps
         const steamOffset = Math.sin(frame * 0.12 + idx) * 4;
         ctx.strokeStyle = 'rgba(254, 243, 199, 0.55)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(cupX - 5, cupY - 4);
-        ctx.quadraticCurveTo(cupX - 10 + steamOffset, cupY - 16, cupX - 3, cupY - 26);
+        ctx.quadraticCurveTo(
+          cupX - 10 + steamOffset,
+          cupY - 16,
+          cupX - 3,
+          cupY - 26
+        );
         ctx.stroke();
       });
     }
@@ -570,6 +582,17 @@ export default function App() {
 
     canvas.width = aspectRatio === '16:9' ? 960 : 540;
     canvas.height = aspectRatio === '16:9' ? 540 : 960;
+
+    let bgImage: HTMLImageElement | null = null;
+    if (customBgUrl) {
+      const img = new Image();
+      img.src = customBgUrl;
+      await new Promise((r) => {
+        img.onload = r;
+        img.onerror = r;
+      });
+      bgImage = img;
+    }
 
     const activeChars = characters.filter((c) => selectedChars.includes(c.id));
     const loadedImages: Record<string, HTMLImageElement> = {};
@@ -621,7 +644,6 @@ export default function App() {
       ) => {
         const accent = char?.stageAccent || '#38bdf8';
 
-        // Vivid glowing aura behind active speaker
         if (isSpeaking) {
           const pulse = Math.sin(frame * 0.28) * 6;
           const aura = ctx.createRadialGradient(
@@ -683,10 +705,8 @@ export default function App() {
         const w = canvas.width;
         const h = canvas.height;
 
-        // 1. Paint vivid scene backdrop
-        drawRichSceneBackdrop(ctx, w, h, frame);
+        drawRichSceneBackdrop(ctx, w, h, frame, bgImage);
 
-        // 2. Translucent glass top header bar
         ctx.fillStyle = 'rgba(9, 9, 11, 0.72)';
         ctx.fillRect(0, 0, w, 50);
         ctx.fillStyle = '#ffffff';
@@ -702,7 +722,6 @@ export default function App() {
           const stageW = aspectRatio === '16:9' ? w * 0.29 : w - 48;
           const stageH = aspectRatio === '16:9' ? h - 138 : 175;
 
-          // Frosted Presenter Stage Card
           ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
           ctx.beginPath();
           ctx.roundRect(24, 68, stageW, stageH, 14);
@@ -719,7 +738,6 @@ export default function App() {
             true
           );
 
-          // Presenter Name Pill
           ctx.fillStyle = '#0ea5e9';
           ctx.beginPath();
           ctx.roundRect(
@@ -741,7 +759,6 @@ export default function App() {
           );
           ctx.textAlign = 'left';
 
-          // Vivid Emerald-Teal Chalkboard with Wooden Frame
           const boardX = aspectRatio === '16:9' ? stageW + 44 : 24;
           const boardY = aspectRatio === '16:9' ? 68 : 260;
           const boardW = aspectRatio === '16:9' ? w - stageW - 68 : w - 48;
@@ -760,12 +777,10 @@ export default function App() {
           ctx.roundRect(boardX, boardY, boardW, boardH, 12);
           ctx.fill();
 
-          // Warm wooden board border
           ctx.strokeStyle = '#d97706';
           ctx.lineWidth = 6;
           ctx.stroke();
 
-          // Chalk tray at bottom of board
           ctx.fillStyle = '#b45309';
           ctx.fillRect(boardX - 4, boardY + boardH - 4, boardW + 8, 10);
 
@@ -796,7 +811,6 @@ export default function App() {
 
             drawAvatar(char, cx, cy, 42, isSpeaking);
 
-            // Vivid Name Tag Pill below each character
             ctx.fillStyle = isSpeaking
               ? char.stageAccent
               : 'rgba(15, 23, 42, 0.82)';
@@ -811,7 +825,6 @@ export default function App() {
           });
           ctx.textAlign = 'left';
 
-          // Frosted Scene Banner Card
           ctx.fillStyle = 'rgba(9, 9, 11, 0.72)';
           ctx.beginPath();
           ctx.roundRect(24, h * 0.58, w - 48, 78, 12);
@@ -828,7 +841,6 @@ export default function App() {
           });
         }
 
-        // Bottom Live Subtitle Bar with Vivid Accent Border
         const currentLineObj =
           script[
             Math.min(
@@ -1121,7 +1133,7 @@ export default function App() {
                 </span>
               </label>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1136,6 +1148,22 @@ export default function App() {
                   <Upload className="w-3.5 h-3.5" />
                   Upload Face Photo
                 </button>
+
+                <input
+                  ref={bgInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCustomBgUpload}
+                  className="hidden"
+                />
+                <button
+                  onClick={() => bgInputRef.current?.click()}
+                  className="text-xs font-medium flex items-center gap-1 border border-zinc-300 hover:bg-zinc-100 px-2.5 py-1 rounded-md transition"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  {customBgUrl ? 'Change Scene BG' : 'Custom Scene BG'}
+                </button>
+
                 <span className="text-xs font-medium bg-zinc-100 px-2.5 py-1 rounded-md">
                   {selectedChars.length} Selected
                 </span>
@@ -1438,6 +1466,35 @@ export default function App() {
         </div>
       </main>
 
+      {showTopUp && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-zinc-200">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold">Add Video Credits</h3>
+              <button
+                onClick={() => setShowTopUp(false)}
+                className="p-1 text-zinc-500 hover:text-zinc-900"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-zinc-600">
+              Pay only for the total video length you generate. Credits never
+              expire.
+            </p>
+            <div className="space-y-2">
+              {[
+                { label: 'Starter Pack (2 Mins Video)', credits: 60, price: '₹59' },
+                { label: 'Creator Pack (10 Mins Video)', credits: 300, price: '₹249' },
+                { label: 'Academy Pack (30 Mins Video)', credits: 900, price: '₹699' },
+              ].map((pack) => (
+                <button
+                  key={pack.label}
+                  onClick={() => {
+                    setCredits((c) => c + pack.credits);
+                    setShowTopUp(false);
+                  }}
+                  className="w-full p-3 border border-zinc-200
       {showTopUp && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-zinc-200">
