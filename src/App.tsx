@@ -16,7 +16,9 @@ import {
   Video,
   UserCheck,
   Mic,
-  X
+  X,
+  Upload,
+  Edit3,
 } from 'lucide-react';
 
 type VideoMode = 'story' | 'cafe' | 'classroom';
@@ -30,6 +32,7 @@ interface Character {
   avatarBg: string;
   initials: string;
   defaultTone: string;
+  customPhoto?: string;
 }
 
 interface GeneratedVideo {
@@ -43,7 +46,7 @@ interface GeneratedVideo {
   createdAt: string;
 }
 
-const INBUILT_CHARACTERS: Character[] = [
+const DEFAULT_CHARACTERS: Character[] = [
   {
     id: 'grandma',
     name: 'Grandmother',
@@ -144,12 +147,11 @@ const LANGUAGES = [
 ];
 
 export default function App() {
-  // Wallet & History State
   const [credits, setCredits] = useState<number>(120);
   const [showTopUp, setShowTopUp] = useState<boolean>(false);
   const [history, setHistory] = useState<GeneratedVideo[]>([]);
+  const [characters, setCharacters] = useState<Character[]>(DEFAULT_CHARACTERS);
 
-  // Studio Configuration State
   const [mode, setMode] = useState<VideoMode>('classroom');
   const [language, setLanguage] = useState<string>('en-IN');
   const [prompt, setPrompt] = useState<string>(
@@ -161,11 +163,12 @@ export default function App() {
   const [voiceTone, setVoiceTone] = useState<string>('Clear Teacher');
   const [durationIdx, setDurationIdx] = useState<number>(0);
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
 
-  // Rendering & Player State
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [progressStep, setProgressStep] = useState<string>('');
   const [progressPct, setProgressPct] = useState<number>(0);
+  const [apiSourceBadge, setApiSourceBadge] = useState<string>('Gemini 2.5 AI');
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
   const [boardLines, setBoardLines] = useState<string[]>([]);
   const [dialogueScript, setDialogueScript] = useState<
@@ -173,8 +176,62 @@ export default function App() {
   >([]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Auto-detect mode when user types natural scenarios
+  // Load system voices accurately so Female vs Male matches properly
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list.length > 0) setAvailableVoices(list);
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    return () => {
+      window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  const pickBestSystemVoice = (
+    gender: 'Female' | 'Male',
+    langCode: string
+  ): SpeechSynthesisVoice | null => {
+    if (availableVoices.length === 0) return null;
+    const langPrefix = langCode.split('-')[0].toLowerCase();
+    const langMatches = availableVoices.filter((v) =>
+      v.lang.toLowerCase().startsWith(langPrefix)
+    );
+    const pool = langMatches.length > 0 ? langMatches : availableVoices;
+
+    const femaleKeywords = ['female', 'zira', 'hazel', 'susan', 'heera', 'kalpana', 'swara', 'lekha', 'veena', 'aria', 'jenny', 'samantha', 'victoria', 'google uk english female', 'google us english'];
+    const maleKeywords = ['male', 'david', 'mark', 'ravi', 'hemant', 'prabhat', 'madhur', 'daniel', 'alex', 'google uk english male'];
+
+    const keywords = gender === 'Female' ? femaleKeywords : maleKeywords;
+    const exactMatch = pool.find((v) =>
+      keywords.some((kw) => v.name.toLowerCase().includes(kw))
+    );
+    return exactMatch || pool[0];
+  };
+
+  const speakWithSelectedVoice = (text: string) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = language;
+    const chosenVoice = pickBestSystemVoice(voiceGender, language);
+    if (chosenVoice) {
+      utter.voice = chosenVoice;
+    }
+    // Adjust pitch naturally when system only has one voice for a regional language
+    if (voiceGender === 'Female') {
+      utter.pitch = voiceAge === 'Child' ? 1.45 : voiceAge === 'Elderly' ? 1.05 : 1.22;
+    } else {
+      utter.pitch = voiceAge === 'Child' ? 1.3 : voiceAge === 'Elderly' ? 0.78 : 0.92;
+    }
+    utter.rate = voiceTone === 'Warm Storytelling' ? 0.92 : 1.0;
+    window.speechSynthesis.speak(utter);
+  };
+
   const handlePromptChange = (val: string) => {
     setPrompt(val);
     const lower = val.toLowerCase();
@@ -189,6 +246,7 @@ export default function App() {
       setMode('classroom');
       if (!selectedChars.some((id) => id.includes('teacher'))) {
         setSelectedChars(['lady-teacher']);
+        setVoiceGender('Female');
       }
     } else if (
       lower.includes('five') ||
@@ -247,7 +305,7 @@ export default function App() {
       }
     } else {
       setSelectedChars([id]);
-      const charObj = INBUILT_CHARACTERS.find((c) => c.id === id);
+      const charObj = characters.find((c) => c.id === id);
       if (charObj) {
         setVoiceGender(charObj.gender);
         setVoiceAge(charObj.age);
@@ -256,112 +314,77 @@ export default function App() {
     }
   };
 
+  const handleCustomPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const newId = `custom-${Date.now()}`;
+      const newChar: Character = {
+        id: newId,
+        name: file.name.split('.')[0].slice(0, 14) || 'Custom Cast',
+        role: 'Custom Uploaded Photo',
+        gender: voiceGender,
+        age: voiceAge as Character['age'],
+        avatarBg: 'bg-zinc-900',
+        initials: 'CU',
+        defaultTone: voiceTone,
+        customPhoto: dataUrl,
+      };
+      setCharacters((prev) => [newChar, ...prev]);
+      setSelectedChars([newId]);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const previewVoice = () => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(
+    speakWithSelectedVoice(
       `Hello! This is the ${voiceAge} ${voiceGender} voice in ${voiceTone} style.`
     );
-    utter.lang = language;
-    utter.pitch =
-      voiceAge === 'Child' ? 1.4 : voiceAge === 'Elderly' ? 0.85 : 1.0;
-    utter.rate = voiceTone === 'Warm Storytelling' ? 0.9 : 1.0;
-    window.speechSynthesis.speak(utter);
   };
 
-  const buildStructuredContent = () => {
-    const activeCharacterObjs = INBUILT_CHARACTERS.filter((c) =>
+  const fetchRealAIScript = async (): Promise<{
+    lines: string[];
+    script: { speaker: string; text: string }[];
+  }> => {
+    const activeCharacterObjs = characters.filter((c) =>
       selectedChars.includes(c.id)
     );
-    const leadName = activeCharacterObjs[0]?.name || 'Presenter';
+    const charNames = activeCharacterObjs.map((c) => c.name);
+    const langLabel =
+      LANGUAGES.find((l) => l.code === language)?.label || language;
 
-    if (mode === 'classroom') {
-      const lines = [
-        `TOPIC: ${prompt.toUpperCase()}`,
-        '1. Natural Numbers (N): 1, 2, 3, 4, ...',
-        '2. Whole Numbers (W): 0, 1, 2, 3, ...',
-        '3. Integers (Z): ..., -2, -1, 0, 1, 2, ...',
-        '4. Rational Numbers (Q): p/q where q ≠ 0',
-        '5. Irrational Numbers: √2, π (non-repeating)',
-        'Summary: All together form Real Numbers (R).',
-      ];
-      const script = [
-        {
-          speaker: leadName,
-          text: `Welcome students! Today we will master the ${prompt}.`,
-        },
-        {
-          speaker: leadName,
-          text: 'First, Natural Numbers start from 1, 2, 3 and go to infinity.',
-        },
-        {
-          speaker: leadName,
-          text: 'When we include zero on the board, they become Whole Numbers.',
-        },
-        {
-          speaker: leadName,
-          text: 'Adding negative numbers gives Integers, and fractions p by q form Rational Numbers.',
-        },
-      ];
-      return { lines, script };
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        language: langLabel,
+        mode,
+        characters: charNames,
+        durationSec: DURATION_OPTIONS[durationIdx].seconds,
+        voiceGender,
+        voiceAge,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error('API request failed');
     }
 
-    if (mode === 'cafe') {
-      const names = activeCharacterObjs.map((c) => c.name);
-      const lines = [
-        'SCENE: MORNING CAFE TABLE DISCUSSION',
-        `CAST: ${names.join(', ')}`,
-        'TOPIC: Best Healthy Breakfast & Morning Energy',
-      ];
-      const script = [
-        {
-          speaker: names[0] || 'Vikram',
-          text: 'Good morning everyone! What is the best breakfast to start a busy day?',
-        },
-        {
-          speaker: names[1] || 'Priya',
-          text: 'Steamed idli with sambar is light, healthy, and keeps energy steady.',
-        },
-        {
-          speaker: names[2] || 'Rohan',
-          text: 'I agree, and adding fresh fruit or oats gives great protein.',
-        },
-        {
-          speaker: names[3] || 'Aarav',
-          text: 'Hot masala dosa on weekends is still my favorite treat!',
-        },
-        {
-          speaker: names[4] || 'Ananya',
-          text: 'Balanced breakfast plus filter coffee makes the whole morning productive!',
-        },
-      ];
-      return { lines, script };
+    const data = await res.json();
+    if (!data.script || !Array.isArray(data.script) || data.script.length === 0) {
+      throw new Error('Invalid AI script response');
     }
 
-    // Story Mode
-    const lines = [
-      `STORY: ${prompt}`,
-      `Narrated by: ${leadName} (${voiceAge} ${voiceGender})`,
-      'Moral: Kindness and wisdom always win.',
-    ];
-    const script = [
-      {
-        speaker: leadName,
-        text: `Gather around children, tonight I will tell you a story: ${prompt}.`,
-      },
-      {
-        speaker: leadName,
-        text: 'Once upon a time, in a peaceful village, everyone helped one another every day.',
-      },
-      {
-        speaker: leadName,
-        text: 'Through patience and clever thinking, every challenge turned into joy. Goodnight!',
-      },
-    ];
-    return { lines, script };
+    setApiSourceBadge('Gemini 2.5 Live AI');
+    return {
+      lines: Array.isArray(data.boardLines) ? data.boardLines : [prompt],
+      script: data.script,
+    };
   };
 
-  // Renders an actual downloadable WebM/MP4 video file right in the browser
   const renderDownloadableCanvasVideo = async (
     lines: string[],
     script: { speaker: string; text: string }[]
@@ -373,6 +396,21 @@ export default function App() {
 
     canvas.width = aspectRatio === '16:9' ? 960 : 540;
     canvas.height = aspectRatio === '16:9' ? 540 : 960;
+
+    // Preload custom photo if selected
+    const activeChars = characters.filter((c) => selectedChars.includes(c.id));
+    const loadedImages: Record<string, HTMLImageElement> = {};
+    for (const c of activeChars) {
+      if (c.customPhoto) {
+        const img = new Image();
+        img.src = c.customPhoto;
+        await new Promise((r) => {
+          img.onload = r;
+          img.onerror = r;
+        });
+        loadedImages[c.id] = img;
+      }
+    }
 
     const stream = canvas.captureStream(30);
     const recorder = new MediaRecorder(stream, {
@@ -386,10 +424,6 @@ export default function App() {
       if (e.data.size > 0) chunks.push(e.data);
     };
 
-    const activeChars = INBUILT_CHARACTERS.filter((c) =>
-      selectedChars.includes(c.id)
-    );
-
     return new Promise((resolve) => {
       recorder.onstop = () => {
         const blob = new Blob(chunks, { type: 'video/webm' });
@@ -399,74 +433,84 @@ export default function App() {
 
       recorder.start();
 
-      // Speak narration live while recording preview
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const fullSpeech = script.map((s) => s.text).join(' ');
-        const utter = new SpeechSynthesisUtterance(fullSpeech);
-        utter.lang = language;
-        utter.pitch =
-          voiceAge === 'Child' ? 1.35 : voiceAge === 'Elderly' ? 0.85 : 1.0;
-        window.speechSynthesis.speak(utter);
-      }
+      // Speak full AI-generated script with matched Female/Male voice
+      const fullSpeech = script.map((s) => s.text).join(' ');
+      speakWithSelectedVoice(fullSpeech);
 
-      const totalFrames = 180; // 6 seconds crisp preview render at 30fps
+      const totalFrames = 210; // 7 seconds at 30fps
       let frame = 0;
+
+      const drawAvatar = (
+        char: Character | undefined,
+        cx: number,
+        cy: number,
+        radius: number,
+        isSpeaking: boolean
+      ) => {
+        if (isSpeaking) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius + 6 + Math.sin(frame * 0.3) * 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const img = char ? loadedImages[char.id] : undefined;
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, cx - radius, cy - radius, radius * 2, radius * 2);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = isSpeaking ? '#3f3f46' : '#18181b';
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(char?.initials || 'AI', cx, cy + 7);
+        }
+      };
 
       const drawFrame = () => {
         const w = canvas.width;
         const h = canvas.height;
 
-        // Clean monochrome studio background
         ctx.fillStyle = '#09090b';
         ctx.fillRect(0, 0, w, h);
 
-        // Header bar
         ctx.fillStyle = '#18181b';
         ctx.fillRect(0, 0, w, 52);
         ctx.fillStyle = '#f4f4f5';
-        ctx.font = 'bold 16px sans-serif';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'left';
         ctx.fillText(
-          `OMNISTUDIO AI • ${mode.toUpperCase()} MODE • ${language}`,
+          `OMNISTUDIO AI • ${mode.toUpperCase()} • ${voiceGender.toUpperCase()} VOICE`,
           24,
           32
         );
 
         if (mode === 'classroom') {
-          // Stage Left: Teacher Avatar Card
           const stageW = aspectRatio === '16:9' ? w * 0.3 : w - 48;
           const stageH = aspectRatio === '16:9' ? h - 140 : 180;
           ctx.fillStyle = '#18181b';
           ctx.fillRect(24, 72, stageW, stageH);
 
-          // Animated speaking ring
-          const pulse = Math.sin(frame * 0.25) * 6;
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(
+          drawAvatar(
+            activeChars[0],
             24 + stageW / 2,
             72 + stageH * 0.42,
-            42 + pulse,
-            0,
-            Math.PI * 2
+            40,
+            true
           );
-          ctx.stroke();
-
-          ctx.fillStyle = '#27272a';
-          ctx.beginPath();
-          ctx.arc(24 + stageW / 2, 72 + stageH * 0.42, 38, 0, Math.PI * 2);
-          ctx.fill();
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 22px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(
-            activeChars[0]?.initials || 'LT',
-            24 + stageW / 2,
-            72 + stageH * 0.42 + 8
-          );
           ctx.font = 'bold 15px sans-serif';
+          ctx.textAlign = 'center';
           ctx.fillText(
             activeChars[0]?.name || 'Teacher',
             24 + stageW / 2,
@@ -474,7 +518,6 @@ export default function App() {
           );
           ctx.textAlign = 'left';
 
-          // Stage Right: Live Chalkboard Writing Step-by-Step
           const boardX = aspectRatio === '16:9' ? stageW + 44 : 24;
           const boardY = aspectRatio === '16:9' ? 72 : 268;
           const boardW = aspectRatio === '16:9' ? w - stageW - 68 : w - 48;
@@ -492,17 +535,15 @@ export default function App() {
           );
           ctx.fillStyle = '#ecfdf5';
           for (let i = 0; i < visibleCount; i++) {
-            ctx.font =
-              i === 0 ? 'bold 18px monospace' : '16px monospace';
+            ctx.font = i === 0 ? 'bold 17px monospace' : '15px monospace';
             ctx.fillText(
               lines[i],
-              boardX + 22,
-              boardY + 42 + i * 38,
-              boardW - 44
+              boardX + 20,
+              boardY + 40 + i * 36,
+              boardW - 40
             );
           }
         } else {
-          // Story or Multi-Person Cafe Cast Layout
           const activeSpeakerIdx =
             Math.floor((frame / totalFrames) * script.length) % script.length;
           const count = activeChars.length;
@@ -510,48 +551,26 @@ export default function App() {
 
           activeChars.forEach((char, idx) => {
             const cx = 24 + spacing * idx + spacing / 2;
-            const cy = h * 0.36;
+            const cy = h * 0.35;
             const isSpeaking = idx === activeSpeakerIdx % count;
 
-            if (isSpeaking) {
-              ctx.strokeStyle = '#ffffff';
-              ctx.lineWidth = 4;
-              ctx.beginPath();
-              ctx.arc(
-                cx,
-                cy,
-                46 + Math.sin(frame * 0.3) * 5,
-                0,
-                Math.PI * 2
-              );
-              ctx.stroke();
-            }
-
-            ctx.fillStyle = isSpeaking ? '#3f3f46' : '#18181b';
-            ctx.beginPath();
-            ctx.arc(cx, cy, 40, 0, Math.PI * 2);
-            ctx.fill();
-
+            drawAvatar(char, cx, cy, 40, isSpeaking);
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 20px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(char.initials, cx, cy + 7);
             ctx.font = '13px sans-serif';
+            ctx.textAlign = 'center';
             ctx.fillText(char.name, cx, cy + 62);
           });
           ctx.textAlign = 'left';
 
-          // Scene banner
           ctx.fillStyle = '#18181b';
-          ctx.fillRect(24, h * 0.54, w - 48, 84);
+          ctx.fillRect(24, h * 0.54, w - 48, 86);
           ctx.fillStyle = '#d4d4d8';
-          ctx.font = '15px sans-serif';
-          lines.forEach((l, idx) => {
+          ctx.font = '14px sans-serif';
+          lines.slice(0, 3).forEach((l, idx) => {
             ctx.fillText(l, 40, h * 0.54 + 26 + idx * 22, w - 80);
           });
         }
 
-        // Bottom Live Subtitle Bar
         const currentLineObj =
           script[
             Math.min(
@@ -591,30 +610,42 @@ export default function App() {
 
     setIsGenerating(true);
     setActiveVideoUrl(null);
-    setProgressPct(15);
-    setProgressStep('1/4 Translating & structuring script...');
+    setProgressPct(20);
+    setProgressStep('1/4 Generating AI script & board notes via Gemini...');
 
-    const { lines, script } = buildStructuredContent();
-    setBoardLines(lines);
-    setDialogueScript(script);
+    let generatedLines: string[] = [];
+    let generatedScript: { speaker: string; text: string }[] = [];
 
-    await new Promise((r) => setTimeout(r, 500));
-    setProgressPct(45);
-    setProgressStep('2/4 Locking characters & configuring voice filter...');
+    try {
+      const aiResult = await fetchRealAIScript();
+      generatedLines = aiResult.lines;
+      generatedScript = aiResult.script;
+    } catch {
+      setApiSourceBadge('Offline Fallback');
+      const lead =
+        characters.find((c) => c.id === selectedChars[0])?.name || 'Presenter';
+      generatedLines = [`TOPIC: ${prompt}`, 'Step 1: Core Concept', 'Step 2: Worked Example'];
+      generatedScript = [
+        { speaker: lead, text: `Let us explore ${prompt} step by step.` },
+      ];
+    }
 
-    await new Promise((r) => setTimeout(r, 500));
-    setProgressPct(75);
+    setBoardLines(generatedLines);
+    setDialogueScript(generatedScript);
+
+    setProgressPct(65);
     setProgressStep(
-      mode === 'classroom'
-        ? '3/4 Animating teacher stage & writing board lesson...'
-        : '3/4 Rendering multi-character scene frames...'
+      `2/4 Applying ${voiceAge} ${voiceGender} voice & rendering video...`
     );
 
-    const videoUrl = await renderDownloadableCanvasVideo(lines, script);
+    const videoUrl = await renderDownloadableCanvasVideo(
+      generatedLines,
+      generatedScript
+    );
 
     setProgressPct(100);
-    setProgressStep('4/4 Finalizing downloadable video...');
-    await new Promise((r) => setTimeout(r, 300));
+    setProgressStep('3/4 Finalizing video download...');
+    await new Promise((r) => setTimeout(r, 250));
 
     setCredits((prev) => prev - selectedDuration.credits);
     setActiveVideoUrl(videoUrl);
@@ -638,28 +669,24 @@ export default function App() {
     setIsGenerating(false);
   };
 
-  useEffect(() => {
-    return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
-
   const currentCost = DURATION_OPTIONS[durationIdx];
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900 font-sans">
-      {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 bg-white border-b border-zinc-200 px-6 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-lg bg-zinc-900 text-white flex items-center justify-center">
             <Video className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold tracking-tight leading-none">
-              OmniStudio AI
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-base font-bold tracking-tight leading-none">
+                OmniStudio AI
+              </h1>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-900 text-white">
+                {apiSourceBadge}
+              </span>
+            </div>
             <p className="text-xs text-zinc-500 mt-0.5">
               All-in-One Multilingual Story, Group & Classroom Video Maker
             </p>
@@ -681,11 +708,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Workspace */}
       <main className="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Controls (7 cols) */}
         <div className="lg:col-span-7 space-y-5">
-          {/* Quick Scenario Presets */}
           <div className="bg-white border border-zinc-200 rounded-xl p-4">
             <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2.5">
               One-Click Scenario Templates (Any Topic & Language)
@@ -786,7 +810,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Language & Prompt Input */}
           <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-sm font-semibold flex items-center gap-1.5">
@@ -814,28 +837,44 @@ export default function App() {
               rows={3}
               value={prompt}
               onChange={(e) => handlePromptChange(e.target.value)}
-              placeholder="Type in Telugu, Hindi, English, or any language... e.g., 'Explain Number System on board' or 'Grandma bedtime story'"
+              placeholder="Type ANY topic in Telugu, Hindi, English... e.g., 'Explain Photosynthesis on board' or 'Grandma story about honesty'"
               className="w-full border border-zinc-300 rounded-lg p-3 text-sm focus:outline-none focus:border-zinc-900"
             />
           </div>
 
-          {/* Inbuilt Character Dropdown / Selector */}
           <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-sm font-semibold flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4" />
-                Inbuilt Characters{' '}
+                Inbuilt & Custom Characters{' '}
                 <span className="text-xs font-normal text-zinc-500">
                   ({mode === 'cafe' ? 'Select up to 5' : 'Select 1 presenter'})
                 </span>
               </label>
-              <span className="text-xs font-medium bg-zinc-100 px-2.5 py-1 rounded-md">
-                {selectedChars.length} Selected
-              </span>
+
+              <div className="flex items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCustomPhotoUpload}
+                  className="hidden"
+                />
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="text-xs font-medium flex items-center gap-1 border border-zinc-300 hover:bg-zinc-100 px-2.5 py-1 rounded-md transition"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Upload Face Photo
+                </button>
+                <span className="text-xs font-medium bg-zinc-100 px-2.5 py-1 rounded-md">
+                  {selectedChars.length} Selected
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {INBUILT_CHARACTERS.map((char) => {
+              {characters.map((char) => {
                 const isSelected = selectedChars.includes(char.id);
                 return (
                   <button
@@ -848,15 +887,23 @@ export default function App() {
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <span
-                        className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${
-                          isSelected
-                            ? 'bg-white text-zinc-900'
-                            : `${char.avatarBg} text-white`
-                        }`}
-                      >
-                        {char.initials}
-                      </span>
+                      {char.customPhoto ? (
+                        <img
+                          src={char.customPhoto}
+                          alt={char.name}
+                          className="w-7 h-7 rounded-full object-cover border border-zinc-300"
+                        />
+                      ) : (
+                        <span
+                          className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${
+                            isSelected
+                              ? 'bg-white text-zinc-900'
+                              : `${char.avatarBg} text-white`
+                          }`}
+                        >
+                          {char.initials}
+                        </span>
+                      )}
                       {isSelected && <CheckCircle2 className="w-4 h-4" />}
                     </div>
                     <div className="text-xs font-semibold truncate">
@@ -875,7 +922,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Inbuilt Voice Filters (Gender, Age, Tone) */}
           <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-sm font-semibold flex items-center gap-1.5">
@@ -887,7 +933,7 @@ export default function App() {
                 className="text-xs font-medium flex items-center gap-1 border border-zinc-300 hover:bg-zinc-100 px-2.5 py-1 rounded-md transition"
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                Test Voice
+                Test {voiceGender} Voice
               </button>
             </div>
 
@@ -944,7 +990,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Duration-Based Pricing & Generate Button */}
           <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-sm font-semibold flex items-center gap-1.5">
@@ -1012,7 +1057,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Right Column: Live Video Stage & Downloadable Player (5 cols) */}
         <div className="lg:col-span-5 space-y-5">
           <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -1024,7 +1068,6 @@ export default function App() {
               </span>
             </div>
 
-            {/* Hidden Canvas used to render actual downloadable video file */}
             <canvas ref={canvasRef} className="hidden" />
 
             {activeVideoUrl ? (
@@ -1051,20 +1094,21 @@ export default function App() {
                 <p className="text-xs font-medium text-zinc-700">
                   {isGenerating
                     ? progressStep
-                    : 'Your generated video will appear here ready to play and download.'}
+                    : 'Your AI-generated video will appear here ready to play and download.'}
                 </p>
                 <p className="text-[11px] text-zinc-500 mt-1">
-                  Supports Telugu, Hindi, English stories, 5-person cafe talks,
-                  and live math board lessons.
+                  Powered by Gemini 2.5 AI for any topic, story, or math lesson.
                 </p>
               </div>
             )}
 
-            {/* Generated Script & Board Breakdown */}
             {dialogueScript.length > 0 && (
               <div className="border-t border-zinc-200 pt-3 space-y-2">
-                <div className="text-xs font-semibold text-zinc-700">
-                  Auto-Generated Script & Board Notes
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-zinc-700 flex items-center gap-1">
+                    <Edit3 className="w-3.5 h-3.5" />
+                    AI-Generated Script & Board Notes
+                  </span>
                 </div>
                 {mode === 'classroom' && boardLines.length > 0 && (
                   <div className="bg-zinc-900 text-zinc-100 font-mono text-xs p-3 rounded-lg space-y-1">
@@ -1088,7 +1132,6 @@ export default function App() {
             )}
           </div>
 
-          {/* Generated Videos History */}
           <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
             <h3 className="text-sm font-semibold">Recent Downloads</h3>
             {history.length === 0 ? (
@@ -1125,7 +1168,6 @@ export default function App() {
         </div>
       </main>
 
-      {/* Credit Top-Up Modal (Duration-Based Pricing) */}
       {showTopUp && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-zinc-200">
