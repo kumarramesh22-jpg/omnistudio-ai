@@ -75,7 +75,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     role: 'Bedtime Storyteller',
     gender: 'Female',
     age: 'Elderly',
-    avatarBg: 'bg-zinc-800',
+    avatarBg: 'bg-gradient-to-br from-amber-500 to-rose-500',
     stageAccent: '#f59e0b',
     initials: 'GM',
     defaultTone: 'Warm Storytelling',
@@ -86,7 +86,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     role: 'Academic Presenter',
     gender: 'Female',
     age: 'Middle-Aged',
-    avatarBg: 'bg-zinc-700',
+    avatarBg: 'bg-gradient-to-br from-emerald-500 to-teal-600',
     stageAccent: '#10b981',
     initials: 'LT',
     defaultTone: 'Clear Teacher',
@@ -97,7 +97,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     role: 'Math & Science Mentor',
     gender: 'Male',
     age: 'Middle-Aged',
-    avatarBg: 'bg-zinc-900',
+    avatarBg: 'bg-gradient-to-br from-blue-500 to-indigo-600',
     stageAccent: '#3b82f6',
     initials: 'GT',
     defaultTone: 'Clear Teacher',
@@ -108,7 +108,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     role: 'Curious Student',
     gender: 'Male',
     age: 'Child',
-    avatarBg: 'bg-zinc-600',
+    avatarBg: 'bg-gradient-to-br from-cyan-500 to-sky-600',
     stageAccent: '#06b6d4',
     initials: 'AR',
     defaultTone: 'Playful & Energetic',
@@ -119,7 +119,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     role: 'Young Explorer',
     gender: 'Female',
     age: 'Child',
-    avatarBg: 'bg-zinc-700',
+    avatarBg: 'bg-gradient-to-br from-pink-500 to-purple-600',
     stageAccent: '#ec4899',
     initials: 'AN',
     defaultTone: 'Playful & Energetic',
@@ -130,7 +130,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     role: 'Cafe Friend 1',
     gender: 'Male',
     age: 'Young Adult',
-    avatarBg: 'bg-zinc-800',
+    avatarBg: 'bg-gradient-to-br from-orange-500 to-red-500',
     stageAccent: '#f97316',
     initials: 'VK',
     defaultTone: 'Casual Conversation',
@@ -141,7 +141,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     role: 'Cafe Friend 2',
     gender: 'Female',
     age: 'Young Adult',
-    avatarBg: 'bg-zinc-700',
+    avatarBg: 'bg-gradient-to-br from-yellow-500 to-amber-600',
     stageAccent: '#eab308',
     initials: 'PR',
     defaultTone: 'Casual Conversation',
@@ -152,7 +152,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     role: 'Cafe Friend 3',
     gender: 'Male',
     age: 'Young Adult',
-    avatarBg: 'bg-zinc-900',
+    avatarBg: 'bg-gradient-to-br from-lime-500 to-emerald-600',
     stageAccent: '#22c55e',
     initials: 'RH',
     defaultTone: 'Casual Conversation',
@@ -426,7 +426,7 @@ export default function App() {
         role: 'Custom Uploaded Photo',
         gender: voiceGender,
         age: voiceAge as Character['age'],
-        avatarBg: 'bg-zinc-900',
+        avatarBg: 'bg-gradient-to-br from-violet-500 to-fuchsia-600',
         stageAccent: '#8b5cf6',
         initials: 'CU',
         defaultTone: voiceTone,
@@ -1082,33 +1082,33 @@ export default function App() {
   const currentCost = DURATION_OPTIONS[durationIdx];
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 font-sans">
-      <header className="sticky top-0 z-30 bg-white border-b border-zinc-200 px-6 py-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-zinc-900 text-white flex items-center justify-center">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 text-slate-900 font-sans">
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-indigo-100 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 text-white flex items-center justify-center shadow-md shadow-indigo-200">
             <Video className="w-5 h-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base font-bold tracking-tight leading-none">
+              <h1 className="text-base font-extrabold tracking-tight leading-none bg-gradient-to-r from-indigo-700 via-purple-700 to-pink-600 bg-clip-text text-transparent">
                 OmniStudio AI
               </h1>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-900 text-white">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm">
                 {apiSourceBadge}
               </span>
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-zinc-100 border border-zinc-300 text-zinc-700">
+              <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
                 {voiceEngineStatus}
               </span>
             </div>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-1">
               All-in-One Multilingual Story, Group & Classroom Video Maker
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-zinc-100 border border-zinc-200 px-3 py-1.5 rounded-lg text-sm font-medium">
-            <Coins className="w-4 h-4 text-zinc-700" />
+          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl text-sm font-bold text-amber-800 shadow-sm">
+            <Coins className="w-4 h-4 text-amber-500" />
             <span>{credits} Credits</span>
           </div>
           <button
@@ -1116,7 +1116,7 @@ export default function App() {
               setUpiError('');
               setShowTopUp(true);
             }}
-            className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium px-3.5 py-1.5 rounded-lg transition"
+            className="flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:opacity-95 text-white text-sm font-semibold px-4 py-1.5 rounded-xl shadow-md shadow-purple-200 transition"
           >
             <Plus className="w-4 h-4" />
             Buy Credits (UPI)
@@ -1126,11 +1126,11 @@ export default function App() {
 
       <main className="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-5">
-          <div className="bg-white border border-zinc-200 rounded-xl p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2.5">
+          <div className="bg-white/95 border border-indigo-100 rounded-2xl p-4 shadow-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-3">
               One-Click Scenario Templates (Any Topic & Language)
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
                 onClick={() =>
                   applyPreset(
@@ -1143,17 +1143,17 @@ export default function App() {
                     'Clear Teacher'
                   )
                 }
-                className={`p-3 rounded-lg border text-left transition ${
+                className={`p-3.5 rounded-xl border text-left transition ${
                   mode === 'classroom'
-                    ? 'border-zinc-900 bg-zinc-900 text-white'
-                    : 'border-zinc-200 hover:bg-zinc-50'
+                    ? 'border-emerald-500 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-200'
+                    : 'border-emerald-100 bg-emerald-50/40 hover:bg-emerald-50 text-slate-800'
                 }`}
               >
-                <BookOpen className="w-4 h-4 mb-1.5" />
-                <div className="text-xs font-semibold">Classroom Board</div>
+                <BookOpen className="w-5 h-5 mb-1.5" />
+                <div className="text-xs font-bold">Classroom Board</div>
                 <div
                   className={`text-[11px] mt-0.5 ${
-                    mode === 'classroom' ? 'text-zinc-300' : 'text-zinc-500'
+                    mode === 'classroom' ? 'text-emerald-100' : 'text-slate-500'
                   }`}
                 >
                   Teacher + emerald math board
@@ -1172,17 +1172,17 @@ export default function App() {
                     'Warm Storytelling'
                   )
                 }
-                className={`p-3 rounded-lg border text-left transition ${
+                className={`p-3.5 rounded-xl border text-left transition ${
                   mode === 'story'
-                    ? 'border-zinc-900 bg-zinc-900 text-white'
-                    : 'border-zinc-200 hover:bg-zinc-50'
+                    ? 'border-purple-500 bg-gradient-to-br from-purple-600 via-fuchsia-600 to-pink-600 text-white shadow-md shadow-purple-200'
+                    : 'border-purple-100 bg-purple-50/40 hover:bg-purple-50 text-slate-800'
                 }`}
               >
-                <Film className="w-4 h-4 mb-1.5" />
-                <div className="text-xs font-semibold">Bedtime Story</div>
+                <Film className="w-5 h-5 mb-1.5" />
+                <div className="text-xs font-bold">Bedtime Story</div>
                 <div
                   className={`text-[11px] mt-0.5 ${
-                    mode === 'story' ? 'text-zinc-300' : 'text-zinc-500'
+                    mode === 'story' ? 'text-purple-100' : 'text-slate-500'
                   }`}
                 >
                   Starry moonlit Grandma stage
@@ -1207,17 +1207,17 @@ export default function App() {
                     'Casual Conversation'
                   )
                 }
-                className={`p-3 rounded-lg border text-left transition ${
+                className={`p-3.5 rounded-xl border text-left transition ${
                   mode === 'cafe'
-                    ? 'border-zinc-900 bg-zinc-900 text-white'
-                    : 'border-zinc-200 hover:bg-zinc-50'
+                    ? 'border-amber-500 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 text-white shadow-md shadow-orange-200'
+                    : 'border-amber-100 bg-amber-50/40 hover:bg-amber-50 text-slate-800'
                 }`}
               >
-                <Users className="w-4 h-4 mb-1.5" />
-                <div className="text-xs font-semibold">Cafe Group (5 Cast)</div>
+                <Users className="w-5 h-5 mb-1.5" />
+                <div className="text-xs font-bold">Cafe Group (5 Cast)</div>
                 <div
                   className={`text-[11px] mt-0.5 ${
-                    mode === 'cafe' ? 'text-zinc-300' : 'text-zinc-500'
+                    mode === 'cafe' ? 'text-amber-100' : 'text-slate-500'
                   }`}
                 >
                   Warm sunlit cafe roundtable
@@ -1226,19 +1226,19 @@ export default function App() {
             </div>
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
+          <div className="bg-white/95 border border-indigo-100 rounded-2xl p-4 space-y-3 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-sm font-semibold flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4" />
+              <label className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-purple-600" />
                 Describe Any Video Topic or Story
               </label>
 
               <div className="flex items-center gap-2">
-                <Languages className="w-4 h-4 text-zinc-500" />
+                <Languages className="w-4 h-4 text-indigo-600" />
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="text-xs border border-zinc-300 rounded-lg px-2.5 py-1.5 bg-white font-medium focus:outline-none focus:border-zinc-900"
+                  className="text-xs border border-indigo-200 rounded-lg px-2.5 py-1.5 bg-indigo-50/50 text-indigo-950 font-semibold focus:outline-none focus:border-indigo-500"
                 >
                   {LANGUAGES.map((lang) => (
                     <option key={lang.code} value={lang.code}>
@@ -1254,16 +1254,16 @@ export default function App() {
               value={prompt}
               onChange={(e) => handlePromptChange(e.target.value)}
               placeholder="Type ANY topic in Telugu, Hindi, English... e.g., 'Explain Photosynthesis on board' or 'Grandma story about honesty'"
-              className="w-full border border-zinc-300 rounded-lg p-3 text-sm focus:outline-none focus:border-zinc-900"
+              className="w-full border border-indigo-200 rounded-xl p-3 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:border-purple-500"
             />
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
+          <div className="bg-white/95 border border-indigo-100 rounded-2xl p-4 space-y-3 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-sm font-semibold flex items-center gap-1.5">
-                <UserCheck className="w-4 h-4" />
+              <label className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <UserCheck className="w-4 h-4 text-indigo-600" />
                 Inbuilt & Custom Characters{' '}
-                <span className="text-xs font-normal text-zinc-500">
+                <span className="text-xs font-normal text-slate-500">
                   ({mode === 'cafe' ? 'Select up to 5' : 'Select 1 presenter'})
                 </span>
               </label>
@@ -1278,7 +1278,7 @@ export default function App() {
                 />
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-xs font-medium flex items-center gap-1 border border-zinc-300 hover:bg-zinc-100 px-2.5 py-1 rounded-md transition"
+                  className="text-xs font-semibold flex items-center gap-1 border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 px-2.5 py-1 rounded-lg transition"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Upload Face Photo
@@ -1293,13 +1293,13 @@ export default function App() {
                 />
                 <button
                   onClick={() => bgInputRef.current?.click()}
-                  className="text-xs font-medium flex items-center gap-1 border border-zinc-300 hover:bg-zinc-100 px-2.5 py-1 rounded-md transition"
+                  className="text-xs font-semibold flex items-center gap-1 border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-700 px-2.5 py-1 rounded-lg transition"
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
                   {customBgUrl ? 'Change Scene BG' : 'Custom Scene BG'}
                 </button>
 
-                <span className="text-xs font-medium bg-zinc-100 px-2.5 py-1 rounded-md">
+                <span className="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg">
                   {selectedChars.length} Selected
                 </span>
               </div>
@@ -1312,10 +1312,10 @@ export default function App() {
                   <button
                     key={char.id}
                     onClick={() => toggleCharacter(char.id)}
-                    className={`p-2.5 rounded-lg border text-left transition flex flex-col justify-between ${
+                    className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${
                       isSelected
-                        ? 'border-zinc-900 bg-zinc-900 text-white'
-                        : 'border-zinc-200 hover:border-zinc-400 bg-white'
+                        ? 'border-indigo-600 bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-200'
+                        : 'border-slate-200 hover:border-indigo-300 bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
@@ -1323,27 +1323,27 @@ export default function App() {
                         <img
                           src={char.customPhoto}
                           alt={char.name}
-                          className="w-7 h-7 rounded-full object-cover border border-zinc-300"
+                          className="w-8 h-8 rounded-full object-cover border-2 border-white shadow-sm"
                         />
                       ) : (
                         <span
-                          className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${
+                          className={`w-8 h-8 rounded-full text-xs font-extrabold flex items-center justify-center shadow-sm ${
                             isSelected
-                              ? 'bg-white text-zinc-900'
+                              ? 'bg-white text-indigo-700'
                               : `${char.avatarBg} text-white`
                           }`}
                         >
                           {char.initials}
                         </span>
                       )}
-                      {isSelected && <CheckCircle2 className="w-4 h-4" />}
+                      {isSelected && <CheckCircle2 className="w-4 h-4 text-amber-300" />}
                     </div>
-                    <div className="text-xs font-semibold truncate">
+                    <div className="text-xs font-bold truncate">
                       {char.name}
                     </div>
                     <div
                       className={`text-[10px] truncate ${
-                        isSelected ? 'text-zinc-300' : 'text-zinc-500'
+                        isSelected ? 'text-indigo-100' : 'text-slate-500'
                       }`}
                     >
                       {char.role}
@@ -1354,15 +1354,15 @@ export default function App() {
             </div>
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
+          <div className="bg-white/95 border border-indigo-100 rounded-2xl p-4 space-y-3 shadow-sm">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold flex items-center gap-1.5">
-                <Mic className="w-4 h-4" />
+              <label className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <Mic className="w-4 h-4 text-pink-600" />
                 ElevenLabs Neural Voice Filter
               </label>
               <button
                 onClick={previewVoice}
-                className="text-xs font-medium flex items-center gap-1 border border-zinc-300 hover:bg-zinc-100 px-2.5 py-1 rounded-md transition"
+                className="text-xs font-semibold flex items-center gap-1 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3 py-1 rounded-lg transition"
               >
                 <Volume2 className="w-3.5 h-3.5" />
                 Test {voiceGender} Voice
@@ -1371,13 +1371,13 @@ export default function App() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <span className="block text-xs text-zinc-500 mb-1">Gender</span>
+                <span className="block text-xs font-medium text-slate-500 mb-1">Gender</span>
                 <select
                   value={voiceGender}
                   onChange={(e) =>
                     setVoiceGender(e.target.value as 'Female' | 'Male')
                   }
-                  className="w-full text-xs border border-zinc-300 rounded-lg p-2 bg-white font-medium"
+                  className="w-full text-xs border border-indigo-200 rounded-lg p-2 bg-indigo-50/40 font-semibold text-slate-800"
                 >
                   <option value="Female">Female Voice</option>
                   <option value="Male">Male Voice</option>
@@ -1385,13 +1385,13 @@ export default function App() {
               </div>
 
               <div>
-                <span className="block text-xs text-zinc-500 mb-1">
+                <span className="block text-xs font-medium text-slate-500 mb-1">
                   Age Group
                 </span>
                 <select
                   value={voiceAge}
                   onChange={(e) => setVoiceAge(e.target.value)}
-                  className="w-full text-xs border border-zinc-300 rounded-lg p-2 bg-white font-medium"
+                  className="w-full text-xs border border-indigo-200 rounded-lg p-2 bg-indigo-50/40 font-semibold text-slate-800"
                 >
                   <option value="Child">Child</option>
                   <option value="Young Adult">Young Adult</option>
@@ -1401,13 +1401,13 @@ export default function App() {
               </div>
 
               <div>
-                <span className="block text-xs text-zinc-500 mb-1">
+                <span className="block text-xs font-medium text-slate-500 mb-1">
                   Speaking Style
                 </span>
                 <select
                   value={voiceTone}
                   onChange={(e) => setVoiceTone(e.target.value)}
-                  className="w-full text-xs border border-zinc-300 rounded-lg p-2 bg-white font-medium"
+                  className="w-full text-xs border border-indigo-200 rounded-lg p-2 bg-indigo-50/40 font-semibold text-slate-800"
                 >
                   <option value="Clear Teacher">Clear Teacher</option>
                   <option value="Warm Storytelling">Warm Storytelling</option>
@@ -1422,10 +1422,10 @@ export default function App() {
             </div>
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-4">
+          <div className="bg-white/95 border border-indigo-100 rounded-2xl p-4 space-y-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-sm font-semibold flex items-center gap-1.5">
-                <Clock className="w-4 h-4" />
+              <label className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-amber-500" />
                 Video Length & Credit Pricing
               </label>
 
@@ -1434,10 +1434,10 @@ export default function App() {
                   <button
                     key={ratio}
                     onClick={() => setAspectRatio(ratio)}
-                    className={`text-xs px-2.5 py-1 rounded border font-medium ${
+                    className={`text-xs px-3 py-1 rounded-lg border font-bold transition ${
                       aspectRatio === ratio
-                        ? 'bg-zinc-900 text-white border-zinc-900'
-                        : 'border-zinc-300 text-zinc-700'
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     {ratio}
@@ -1451,16 +1451,16 @@ export default function App() {
                 <button
                   key={opt.label}
                   onClick={() => setDurationIdx(idx)}
-                  className={`p-2.5 rounded-lg border text-center transition ${
+                  className={`p-2.5 rounded-xl border text-center transition ${
                     durationIdx === idx
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-zinc-200 hover:bg-zinc-50'
+                      ? 'border-amber-500 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-200'
+                      : 'border-slate-200 hover:border-amber-300 bg-white'
                   }`}
                 >
-                  <div className="text-xs font-bold">{opt.label}</div>
+                  <div className="text-xs font-extrabold">{opt.label}</div>
                   <div
                     className={`text-[11px] mt-0.5 ${
-                      durationIdx === idx ? 'text-zinc-300' : 'text-zinc-500'
+                      durationIdx === idx ? 'text-amber-100' : 'text-slate-500'
                     }`}
                   >
                     {opt.credits} Credits (₹{opt.priceINR})
@@ -1472,7 +1472,7 @@ export default function App() {
             <button
               onClick={handleGenerate}
               disabled={isGenerating || !prompt.trim()}
-              className="w-full py-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-400 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:opacity-95 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-purple-200 transition"
             >
               {isGenerating ? (
                 <>
@@ -1490,12 +1490,12 @@ export default function App() {
         </div>
 
         <div className="lg:col-span-5 space-y-5">
-          <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
+          <div className="bg-white/95 border border-indigo-100 rounded-2xl p-4 space-y-3 shadow-sm">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">
+              <h2 className="text-sm font-bold text-slate-800">
                 Live Video Output & Download
               </h2>
-              <span className="text-[11px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-zinc-100 text-zinc-700">
+              <span className="text-[11px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
                 {mode} mode
               </span>
             </div>
@@ -1508,42 +1508,44 @@ export default function App() {
                   src={activeVideoUrl}
                   controls
                   autoPlay
-                  className="w-full rounded-lg border border-zinc-200 bg-black"
+                  className="w-full rounded-xl border-2 border-indigo-200 bg-black shadow-md"
                 />
 
                 <a
                   href={activeVideoUrl}
                   download={`omnistudio-${mode}-video.webm`}
-                  className="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold flex items-center justify-center gap-2 transition"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-emerald-200 transition"
                 >
                   <Download className="w-4 h-4" />
                   Download Complete Video File
                 </a>
               </div>
             ) : (
-              <div className="aspect-video rounded-lg border-2 border-dashed border-zinc-200 bg-zinc-50 flex flex-col items-center justify-center p-6 text-center">
-                <Video className="w-8 h-8 text-zinc-400 mb-2" />
-                <p className="text-xs font-medium text-zinc-700">
+                          <div className="aspect-video rounded-xl border-2 border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-purple-50/70 to-pink-50/70 flex flex-col items-center justify-center p-6 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center mb-2.5 text-indigo-600">
+                  <Video className="w-6 h-6" />
+                </div>
+                <p className="text-xs font-semibold text-slate-700">
                   {isGenerating
                     ? progressStep
                     : 'Your AI-generated video will appear here ready to play and download.'}
                 </p>
-                <p className="text-[11px] text-zinc-500 mt-1">
+                <p className="text-[11px] text-slate-500 mt-1">
                   Powered by Gemini 2.5 AI + ElevenLabs Neural Audio.
                 </p>
               </div>
             )}
 
             {dialogueScript.length > 0 && (
-              <div className="border-t border-zinc-200 pt-3 space-y-2">
+              <div className="border-t border-indigo-100 pt-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-zinc-700 flex items-center gap-1">
-                    <Edit3 className="w-3.5 h-3.5" />
+                  <span className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                    <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
                     AI-Generated Script & Board Notes
                   </span>
                 </div>
                 {mode === 'classroom' && boardLines.length > 0 && (
-                  <div className="bg-emerald-950 text-emerald-50 border border-amber-600/50 font-mono text-xs p-3 rounded-lg space-y-1">
+                  <div className="bg-emerald-950 text-emerald-50 border-2 border-amber-500/60 font-mono text-xs p-3 rounded-xl space-y-1 shadow-inner">
                     {boardLines.map((line, i) => (
                       <div key={i}>{line}</div>
                     ))}
@@ -1553,10 +1555,10 @@ export default function App() {
                   {dialogueScript.map((item, idx) => (
                     <div
                       key={idx}
-                      className="text-xs bg-zinc-50 border border-zinc-200 p-2 rounded"
+                      className="text-xs bg-indigo-50/50 border border-indigo-100 p-2 rounded-lg"
                     >
-                      <span className="font-bold">{item.speaker}: </span>
-                      <span className="text-zinc-700">{item.text}</span>
+                      <span className="font-bold text-indigo-900">{item.speaker}: </span>
+                      <span className="text-slate-700">{item.text}</span>
                     </div>
                   ))}
                 </div>
@@ -1564,10 +1566,10 @@ export default function App() {
             )}
           </div>
 
-          <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3">
-            <h3 className="text-sm font-semibold">Recent Downloads</h3>
+          <div className="bg-white/95 border border-indigo-100 rounded-2xl p-4 space-y-3 shadow-sm">
+            <h3 className="text-sm font-bold text-slate-800">Recent Downloads</h3>
             {history.length === 0 ? (
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-slate-500">
                 No videos generated yet in this session.
               </p>
             ) : (
@@ -1575,11 +1577,11 @@ export default function App() {
                 {history.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between p-2.5 border border-zinc-200 rounded-lg text-xs"
+                    className="flex items-center justify-between p-2.5 border border-indigo-100 bg-indigo-50/30 rounded-xl text-xs"
                   >
                     <div className="min-w-0 pr-2">
-                      <div className="font-semibold truncate">{item.title}</div>
-                      <div className="text-[11px] text-zinc-500">
+                      <div className="font-bold text-slate-800 truncate">{item.title}</div>
+                      <div className="text-[11px] text-slate-500">
                         {item.language} • {item.durationSec}s •{' '}
                         {item.creditsUsed} credits
                       </div>
@@ -1587,7 +1589,7 @@ export default function App() {
                     <a
                       href={item.downloadUrl}
                       download={`omnistudio-${item.id}.webm`}
-                      className="shrink-0 px-2.5 py-1.5 rounded bg-zinc-900 text-white font-medium flex items-center gap-1"
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold flex items-center gap-1 shadow-sm"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Save
@@ -1600,25 +1602,26 @@ export default function App() {
         </div>
       </main>
 
-    
       {showTopUp && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-zinc-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 border border-indigo-100 shadow-2xl">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <QrCode className="w-5 h-5 text-zinc-900" />
-                <h3 className="text-base font-bold">Instant UPI QR Top-Up</h3>
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center">
+                  <QrCode className="w-4 h-4" />
+                </div>
+                <h3 className="text-base font-extrabold text-slate-900">Instant UPI QR Top-Up</h3>
               </div>
               <button
                 onClick={() => setShowTopUp(false)}
-                className="p-1 text-zinc-500 hover:text-zinc-900"
+                className="p-1 text-slate-400 hover:text-slate-900"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-zinc-700">
+              <div className="text-xs font-bold text-slate-700">
                 1. Choose Video Credit Pack
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -1629,14 +1632,14 @@ export default function App() {
                       setSelectedPack(pack);
                       setUpiError('');
                     }}
-                    className={`p-2 rounded-lg border text-center transition ${
+                    className={`p-2.5 rounded-xl border text-center transition ${
                       selectedPack.id === pack.id
-                        ? 'border-zinc-900 bg-zinc-900 text-white'
-                        : 'border-zinc-200 hover:bg-zinc-50'
+                        ? 'border-indigo-600 bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-200'
+                        : 'border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="text-xs font-bold">₹{pack.priceINR}</div>
-                    <div className="text-[11px] opacity-80">
+                    <div className="text-xs font-extrabold">₹{pack.priceINR}</div>
+                    <div className="text-[11px] opacity-85">
                       +{pack.credits} Cr
                     </div>
                   </button>
@@ -1644,26 +1647,26 @@ export default function App() {
               </div>
             </div>
 
-            <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 flex flex-col items-center text-center space-y-2.5">
-              <div className="text-xs font-semibold text-zinc-700">
+            <div className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 border border-indigo-100 rounded-xl p-4 flex flex-col items-center text-center space-y-2.5">
+              <div className="text-xs font-bold text-indigo-900">
                 2. Scan QR with GPay, PhonePe, or Paytm
               </div>
               <img
                 src={qrImageUrl}
                 alt="UPI Payment QR Code"
-                className="w-40 h-40 rounded-lg border border-zinc-300 bg-white p-1.5"
+                className="w-40 h-40 rounded-xl border-2 border-white bg-white p-2 shadow-md"
               />
-              <div className="text-xs text-zinc-600">
-                Pay <span className="font-bold text-zinc-900">₹{selectedPack.priceINR}</span> for {selectedPack.label}
+              <div className="text-xs text-slate-700">
+                Pay <span className="font-extrabold text-indigo-700">₹{selectedPack.priceINR}</span> for {selectedPack.label}
               </div>
 
-              <div className="flex items-center gap-2 bg-white border border-zinc-300 px-3 py-1.5 rounded-lg text-xs">
-                <span className="font-mono font-semibold text-zinc-800">
+              <div className="flex items-center gap-2 bg-white border border-indigo-200 px-3 py-1.5 rounded-lg text-xs shadow-sm">
+                <span className="font-mono font-bold text-slate-800">
                   {UPI_ID}
                 </span>
                 <button
                   onClick={copyUpiId}
-                  className="flex items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium"
+                  className="flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-semibold"
                 >
                   {copiedUpi ? (
                     <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1676,14 +1679,14 @@ export default function App() {
 
               <a
                 href={upiDeepLink}
-                className="w-full py-2 rounded-lg border border-zinc-900 text-zinc-900 hover:bg-zinc-100 text-xs font-semibold transition"
+                className="w-full py-2 rounded-lg border border-indigo-600 bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold transition"
               >
                 Open UPI App Directly (Mobile)
               </a>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-zinc-700">
+              <label className="block text-xs font-bold text-slate-700">
                 3. Enter 12-Digit UPI Transaction / UTR ID
               </label>
               <input
@@ -1695,15 +1698,15 @@ export default function App() {
                   setUpiError('');
                 }}
                 placeholder="e.g., 436198204512"
-                className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm font-mono tracking-wider focus:outline-none focus:border-zinc-900"
+                className="w-full border border-indigo-200 rounded-xl px-3 py-2 text-sm font-mono tracking-wider focus:outline-none focus:border-indigo-600"
               />
               {upiError && (
-                <p className="text-xs text-red-600 font-medium">{upiError}</p>
+                <p className="text-xs text-red-600 font-semibold">{upiError}</p>
               )}
 
               <button
                 onClick={handleVerifyUpiPayment}
-                className="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold flex items-center justify-center gap-2 transition"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-emerald-200 transition"
               >
                 <ShieldCheck className="w-4 h-4" />
                 Verify UTR & Unlock +{selectedPack.credits} Credits
@@ -1715,3 +1718,4 @@ export default function App() {
     </div>
   );
 }
+
