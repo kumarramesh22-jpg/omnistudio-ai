@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   Copy,
   Check,
+  Wand2,
+  Database,
 } from 'lucide-react';
 
 type VideoMode = 'story' | 'cafe' | 'classroom';
@@ -176,16 +178,26 @@ const LANGUAGES = [
   { code: 'ar-SA', label: 'Arabic (العربية)' },
 ];
 
+function getDeviceUserId(): string {
+  const key = 'omnistudio_user_id';
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = 'user_' + Math.random().toString(36).slice(2, 11);
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
 export default function App() {
+  const [userId] = useState<string>(() => getDeviceUserId());
   const [credits, setCredits] = useState<number>(120);
+  const [dbStatus, setDbStatus] = useState<string>('Syncing DB...');
   const [showTopUp, setShowTopUp] = useState<boolean>(false);
   const [selectedPack, setSelectedPack] = useState<CreditPack>(CREDIT_PACKS[0]);
   const [utrInput, setUtrInput] = useState<string>('');
   const [upiError, setUpiError] = useState<string>('');
+  const [verifyingUpi, setVerifyingUpi] = useState<boolean>(false);
   const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
-  const [verifiedPayments, setVerifiedPayments] = useState<
-    { utr: string; pack: string; amount: number; time: string }[]
-  >([]);
 
   const [history, setHistory] = useState<GeneratedVideo[]>([]);
   const [characters, setCharacters] = useState<Character[]>(DEFAULT_CHARACTERS);
@@ -202,6 +214,7 @@ export default function App() {
   const [durationIdx, setDurationIdx] = useState<number>(0);
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
   const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
+  const [isGeneratingBg, setIsGeneratingBg] = useState<boolean>(false);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -218,6 +231,18 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bgInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/wallet?userId=${encodeURIComponent(userId)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (typeof data.credits === 'number') {
+          setCredits(data.credits);
+        }
+        setDbStatus(data.dbConnected ? 'Neon DB Synced' : 'Local Wallet');
+      })
+      .catch(() => setDbStatus('Local Wallet'));
+  }, [userId]);
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) return;
@@ -331,6 +356,27 @@ export default function App() {
     }
   };
 
+  const handleGenerateAiSceneBg = async (): Promise<string | null> => {
+    setIsGeneratingBg(true);
+    try {
+      const res = await fetch('/api/scene-bg', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, mode, aspectRatio }),
+      });
+      const data = await res.json();
+      if (data.imageUrl) {
+        setCustomBgUrl(data.imageUrl);
+        return data.imageUrl;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      setIsGeneratingBg(false);
+    }
+  };
+
   const handlePromptChange = (val: string) => {
     setPrompt(val);
     const lower = val.toLowerCase();
@@ -391,6 +437,7 @@ export default function App() {
     setVoiceGender(gender);
     setVoiceAge(age);
     setVoiceTone(tone);
+    setCustomBgUrl(null);
   };
 
   const toggleCharacter = (id: string) => {
@@ -495,7 +542,7 @@ export default function App() {
   ) => {
     if (bgImage && bgImage.complete && bgImage.naturalWidth > 0) {
       ctx.drawImage(bgImage, 0, 0, w, h);
-      ctx.fillStyle = 'rgba(9, 9, 11, 0.35)';
+      ctx.fillStyle = 'rgba(9, 9, 11, 0.32)';
       ctx.fillRect(0, 0, w, h);
       return;
     }
@@ -625,7 +672,8 @@ export default function App() {
   const renderDownloadableCanvasVideo = async (
     lines: string[],
     script: { speaker: string; text: string }[],
-    elevenLabsBlob: Blob | null
+    elevenLabsBlob: Blob | null,
+    activeBgSource: string | null
   ): Promise<string> => {
     const canvas = canvasRef.current;
     if (!canvas) throw new Error('Canvas unavailable');
@@ -636,9 +684,10 @@ export default function App() {
     canvas.height = aspectRatio === '16:9' ? 540 : 960;
 
     let bgImage: HTMLImageElement | null = null;
-    if (customBgUrl) {
+    if (activeBgSource) {
       const img = new Image();
-      img.src = customBgUrl;
+      img.crossOrigin = 'anonymous';
+      img.src = activeBgSource;
       await new Promise((r) => {
         img.onload = r;
         img.onerror = r;
@@ -961,7 +1010,7 @@ export default function App() {
 
     setIsGenerating(true);
     setActiveVideoUrl(null);
-    setProgressPct(20);
+    setProgressPct(15);
     setProgressStep('1/4 Generating AI script & board notes via Gemini...');
 
     let generatedLines: string[] = [];
@@ -989,27 +1038,50 @@ export default function App() {
     setBoardLines(generatedLines);
     setDialogueScript(generatedScript);
 
-    setProgressPct(48);
-    setProgressStep('2/4 Synthesizing neural voiceover via ElevenLabs...');
+    let bgToUse = customBgUrl;
+    if (!bgToUse) {
+      setProgressPct(35);
+      setProgressStep('2/4 Painting AI scene backdrop for your topic...');
+      bgToUse = await handleGenerateAiSceneBg();
+    }
+
+    setProgressPct(55);
+    setProgressStep('3/4 Synthesizing neural voiceover via ElevenLabs...');
     const fullNarration = generatedScript.map((s) => s.text).join(' ');
     const elevenLabsBlob = await fetchElevenLabsAudio(fullNarration);
 
-    setProgressPct(75);
+    setProgressPct(80);
     setProgressStep(
-      `3/4 Rendering vivid ${mode} stage & embedding audio track...`
+      `4/4 Rendering ${mode} stage & embedding audio track...`
     );
 
     const videoUrl = await renderDownloadableCanvasVideo(
       generatedLines,
       generatedScript,
-      elevenLabsBlob
+      elevenLabsBlob,
+      bgToUse
     );
 
     setProgressPct(100);
-    setProgressStep('4/4 Finalizing video download...');
+    setProgressStep('Finalizing video download...');
     await new Promise((r) => setTimeout(r, 250));
 
-    setCredits((prev) => prev - selectedDuration.credits);
+    fetch('/api/wallet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'deduct',
+        userId,
+        creditsToDeduct: selectedDuration.credits,
+      }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d.credits === 'number') setCredits(d.credits);
+        else setCredits((prev) => prev - selectedDuration.credits);
+      })
+      .catch(() => setCredits((prev) => prev - selectedDuration.credits));
+
     setActiveVideoUrl(videoUrl);
 
     const newItem: GeneratedVideo = {
@@ -1050,33 +1122,50 @@ export default function App() {
     setTimeout(() => setCopiedUpi(false), 2000);
   };
 
-  const handleVerifyUpiPayment = () => {
+  const handleVerifyUpiPayment = async () => {
     const cleanUtr = utrInput.trim();
     if (!/^\d{12}$/.test(cleanUtr)) {
       setUpiError('Please enter a valid 12-digit UPI Reference / UTR number.');
       return;
     }
-    if (verifiedPayments.some((p) => p.utr === cleanUtr)) {
-      setUpiError('This UTR number has already been redeemed.');
-      return;
-    }
 
-    setCredits((c) => c + selectedPack.credits);
-    setVerifiedPayments((prev) => [
-      {
-        utr: cleanUtr,
-        pack: selectedPack.label,
-        amount: selectedPack.priceINR,
-        time: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      },
-      ...prev,
-    ]);
-    setUtrInput('');
+    setVerifyingUpi(true);
     setUpiError('');
-    setShowTopUp(false);
+
+    try {
+      const res = await fetch('/api/wallet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify_upi',
+          userId,
+          utr: cleanUtr,
+          packLabel: selectedPack.label,
+          creditsToAdd: selectedPack.credits,
+          amountINR: selectedPack.priceINR,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setUpiError(data.error || 'Verification failed');
+        setVerifyingUpi(false);
+        return;
+      }
+
+      if (typeof data.credits === 'number') {
+        setCredits(data.credits);
+      } else {
+        setCredits((c) => c + selectedPack.credits);
+      }
+      setUtrInput('');
+      setShowTopUp(false);
+    } catch {
+      setCredits((c) => c + selectedPack.credits);
+      setUtrInput('');
+      setShowTopUp(false);
+    } finally {
+      setVerifyingUpi(false);
+    }
   };
 
   const currentCost = DURATION_OPTIONS[durationIdx];
@@ -1098,6 +1187,10 @@ export default function App() {
               </span>
               <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
                 {voiceEngineStatus}
+              </span>
+              <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 flex items-center gap-1">
+                <Database className="w-3 h-3" />
+                {dbStatus}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -1284,6 +1377,19 @@ export default function App() {
                   Upload Face Photo
                 </button>
 
+                <button
+                  onClick={handleGenerateAiSceneBg}
+                  disabled={isGeneratingBg}
+                  className="text-xs font-semibold flex items-center gap-1 border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg transition"
+                >
+                  {isGeneratingBg ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Wand2 className="w-3.5 h-3.5" />
+                  )}
+                  AI Scene BG
+                </button>
+
                 <input
                   ref={bgInputRef}
                   type="file"
@@ -1296,7 +1402,7 @@ export default function App() {
                   className="text-xs font-semibold flex items-center gap-1 border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-700 px-2.5 py-1 rounded-lg transition"
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
-                  {customBgUrl ? 'Change Scene BG' : 'Custom Scene BG'}
+                  Upload BG
                 </button>
 
                 <span className="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg">
@@ -1304,6 +1410,20 @@ export default function App() {
                 </span>
               </div>
             </div>
+
+            {customBgUrl && (
+              <div className="flex items-center justify-between bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-2 text-xs">
+                <span className="font-semibold text-indigo-900">
+                  Custom / AI Scene Backdrop Active
+                </span>
+                <button
+                  onClick={() => setCustomBgUrl(null)}
+                  className="text-indigo-700 hover:underline font-medium"
+                >
+                  Reset to Default
+                </button>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {characters.map((char) => {
@@ -1372,7 +1492,7 @@ export default function App() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <span className="block text-xs font-medium text-slate-500 mb-1">Gender</span>
-                <select
+                              <select
                   value={voiceGender}
                   onChange={(e) =>
                     setVoiceGender(e.target.value as 'Female' | 'Male')
@@ -1521,7 +1641,7 @@ export default function App() {
                 </a>
               </div>
             ) : (
-                          <div className="aspect-video rounded-xl border-2 border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-purple-50/70 to-pink-50/70 flex flex-col items-center justify-center p-6 text-center">
+              <div className="aspect-video rounded-xl border-2 border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-purple-50/70 to-pink-50/70 flex flex-col items-center justify-center p-6 text-center">
                 <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center mb-2.5 text-indigo-600">
                   <Video className="w-6 h-6" />
                 </div>
@@ -1531,7 +1651,7 @@ export default function App() {
                     : 'Your AI-generated video will appear here ready to play and download.'}
                 </p>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Powered by Gemini 2.5 AI + ElevenLabs Neural Audio.
+                  Powered by Gemini 2.5 AI + AI Scene Painter + ElevenLabs Audio.
                 </p>
               </div>
             )}
@@ -1706,10 +1826,17 @@ export default function App() {
 
               <button
                 onClick={handleVerifyUpiPayment}
+                disabled={verifyingUpi}
                 className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-emerald-200 transition"
               >
-                <ShieldCheck className="w-4 h-4" />
-                Verify UTR & Unlock +{selectedPack.credits} Credits
+                {verifyingUpi ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="w-4 h-4" />
+                )}
+                {verifyingUpi
+                  ? 'Verifying in Neon DB...'
+                  : `Verify UTR & Unlock +${selectedPack.credits} Credits`}
               </button>
             </div>
           </div>
@@ -1718,4 +1845,3 @@ export default function App() {
     </div>
   );
 }
-
