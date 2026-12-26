@@ -30,6 +30,7 @@ interface Character {
   gender: 'Female' | 'Male';
   age: 'Child' | 'Young Adult' | 'Middle-Aged' | 'Elderly';
   avatarBg: string;
+  stageAccent: string;
   initials: string;
   defaultTone: string;
   customPhoto?: string;
@@ -54,6 +55,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     gender: 'Female',
     age: 'Elderly',
     avatarBg: 'bg-zinc-800',
+    stageAccent: '#f59e0b',
     initials: 'GM',
     defaultTone: 'Warm Storytelling',
   },
@@ -64,6 +66,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     gender: 'Female',
     age: 'Middle-Aged',
     avatarBg: 'bg-zinc-700',
+    stageAccent: '#10b981',
     initials: 'LT',
     defaultTone: 'Clear Teacher',
   },
@@ -74,6 +77,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     gender: 'Male',
     age: 'Middle-Aged',
     avatarBg: 'bg-zinc-900',
+    stageAccent: '#3b82f6',
     initials: 'GT',
     defaultTone: 'Clear Teacher',
   },
@@ -84,6 +88,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     gender: 'Male',
     age: 'Child',
     avatarBg: 'bg-zinc-600',
+    stageAccent: '#06b6d4',
     initials: 'AR',
     defaultTone: 'Playful & Energetic',
   },
@@ -94,6 +99,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     gender: 'Female',
     age: 'Child',
     avatarBg: 'bg-zinc-700',
+    stageAccent: '#ec4899',
     initials: 'AN',
     defaultTone: 'Playful & Energetic',
   },
@@ -104,6 +110,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     gender: 'Male',
     age: 'Young Adult',
     avatarBg: 'bg-zinc-800',
+    stageAccent: '#f97316',
     initials: 'VK',
     defaultTone: 'Casual Conversation',
   },
@@ -114,6 +121,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     gender: 'Female',
     age: 'Young Adult',
     avatarBg: 'bg-zinc-700',
+    stageAccent: '#eab308',
     initials: 'PR',
     defaultTone: 'Casual Conversation',
   },
@@ -124,6 +132,7 @@ const DEFAULT_CHARACTERS: Character[] = [
     gender: 'Male',
     age: 'Young Adult',
     avatarBg: 'bg-zinc-900',
+    stageAccent: '#22c55e',
     initials: 'RH',
     defaultTone: 'Casual Conversation',
   },
@@ -178,7 +187,6 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Load system voices accurately so Female vs Male matches properly
   useEffect(() => {
     if (!('speechSynthesis' in window)) return;
     const loadVoices = () => {
@@ -203,8 +211,34 @@ export default function App() {
     );
     const pool = langMatches.length > 0 ? langMatches : availableVoices;
 
-    const femaleKeywords = ['female', 'zira', 'hazel', 'susan', 'heera', 'kalpana', 'swara', 'lekha', 'veena', 'aria', 'jenny', 'samantha', 'victoria', 'google uk english female', 'google us english'];
-    const maleKeywords = ['male', 'david', 'mark', 'ravi', 'hemant', 'prabhat', 'madhur', 'daniel', 'alex', 'google uk english male'];
+    const femaleKeywords = [
+      'female',
+      'zira',
+      'hazel',
+      'susan',
+      'heera',
+      'kalpana',
+      'swara',
+      'lekha',
+      'veena',
+      'aria',
+      'jenny',
+      'samantha',
+      'victoria',
+      'google uk english female',
+    ];
+    const maleKeywords = [
+      'male',
+      'david',
+      'mark',
+      'ravi',
+      'hemant',
+      'prabhat',
+      'madhur',
+      'daniel',
+      'alex',
+      'google uk english male',
+    ];
 
     const keywords = gender === 'Female' ? femaleKeywords : maleKeywords;
     const exactMatch = pool.find((v) =>
@@ -222,11 +256,12 @@ export default function App() {
     if (chosenVoice) {
       utter.voice = chosenVoice;
     }
-    // Adjust pitch naturally when system only has one voice for a regional language
     if (voiceGender === 'Female') {
-      utter.pitch = voiceAge === 'Child' ? 1.45 : voiceAge === 'Elderly' ? 1.05 : 1.22;
+      utter.pitch =
+        voiceAge === 'Child' ? 1.45 : voiceAge === 'Elderly' ? 1.05 : 1.22;
     } else {
-      utter.pitch = voiceAge === 'Child' ? 1.3 : voiceAge === 'Elderly' ? 0.78 : 0.92;
+      utter.pitch =
+        voiceAge === 'Child' ? 1.3 : voiceAge === 'Elderly' ? 0.78 : 0.92;
     }
     utter.rate = voiceTone === 'Warm Storytelling' ? 0.92 : 1.0;
     window.speechSynthesis.speak(utter);
@@ -328,6 +363,7 @@ export default function App() {
         gender: voiceGender,
         age: voiceAge as Character['age'],
         avatarBg: 'bg-zinc-900',
+        stageAccent: '#8b5cf6',
         initials: 'CU',
         defaultTone: voiceTone,
         customPhoto: dataUrl,
@@ -385,6 +421,144 @@ export default function App() {
     };
   };
 
+  // Rich Visual Scene Background Painters for the Video Stage
+  const drawRichSceneBackdrop = (
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    frame: number
+  ) => {
+    if (mode === 'classroom') {
+      // Warm Academic Studio Wall Gradient (Deep Indigo-Slate to Teal)
+      const wallGrad = ctx.createLinearGradient(0, 0, w, h);
+      wallGrad.addColorStop(0, '#0f172a');
+      wallGrad.addColorStop(0.5, '#1e293b');
+      wallGrad.addColorStop(1, '#0f292e');
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft overhead spotlight glow
+      const spot = ctx.createRadialGradient(w * 0.25, 60, 20, w * 0.25, 160, 320);
+      spot.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+      spot.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, w, h);
+
+      // Wooden Classroom Floor / Podium Base
+      const floorGrad = ctx.createLinearGradient(0, h - 110, 0, h);
+      floorGrad.addColorStop(0, '#78350f');
+      floorGrad.addColorStop(1, '#451a03');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, h - 105, w, 105);
+    } else if (mode === 'story') {
+      // Vivid Starry Twilight & Golden Moon Bedtime Backdrop
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      skyGrad.addColorStop(0, '#1e1b4b');
+      skyGrad.addColorStop(0.55, '#4c1d95');
+      skyGrad.addColorStop(1, '#be185d');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Glowing Golden Moon
+      const moonX = w - 120;
+      const moonY = 115;
+      const moonGlow = ctx.createRadialGradient(moonX, moonY, 15, moonX, moonY, 95);
+      moonGlow.addColorStop(0, 'rgba(253, 224, 71, 0.85)');
+      moonGlow.addColorStop(0.45, 'rgba(251, 191, 36, 0.28)');
+      moonGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 95, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twinkling Animated Stars
+      const starCoords = [
+        [90, 95],
+        [210, 130],
+        [360, 88],
+        [520, 120],
+        [680, 92],
+        [150, 210],
+        [780, 195],
+      ];
+      starCoords.forEach(([sx, sy], idx) => {
+        if (sx < w - 40) {
+          const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(frame * 0.08 + idx));
+          ctx.fillStyle = `rgba(254, 249, 195, ${twinkle})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.5 + (idx % 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Rolling Twilight Hills
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.quadraticCurveTo(w * 0.3, h - 170, w * 0.65, h - 110);
+      ctx.quadraticCurveTo(w * 0.85, h - 80, w, h - 140);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Warm Vibrant Morning Cafe Interior (Amber, Terracotta & Espresso)
+      const cafeGrad = ctx.createLinearGradient(0, 0, w, h);
+      cafeGrad.addColorStop(0, '#451a03');
+      cafeGrad.addColorStop(0.5, '#7c2d12');
+      cafeGrad.addColorStop(1, '#292524');
+      ctx.fillStyle = cafeGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Sunlit Cafe Arched Windows in Background
+      const winPositions = [w * 0.22, w * 0.5, w * 0.78];
+      winPositions.forEach((wx) => {
+        const winGrad = ctx.createLinearGradient(0, 75, 0, 240);
+        winGrad.addColorStop(0, '#fde68a');
+        winGrad.addColorStop(1, '#fb923c');
+        ctx.fillStyle = winGrad;
+        ctx.beginPath();
+        ctx.roundRect(wx - 55, 75, 110, 155, [55, 55, 8, 8]);
+        ctx.fill();
+
+        // Window pane crossbars
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      });
+
+      // Warm Wooden Cafe Table Surface across mid-lower stage
+      const tableGrad = ctx.createLinearGradient(0, h * 0.5, 0, h);
+      tableGrad.addColorStop(0, '#b45309');
+      tableGrad.addColorStop(0.3, '#78350f');
+      tableGrad.addColorStop(1, '#292524');
+      ctx.fillStyle = tableGrad;
+      ctx.fillRect(0, h * 0.5, w, h * 0.5);
+
+      // Steaming Coffee Cups on Table
+      [w * 0.32, w * 0.68].forEach((cupX, idx) => {
+        const cupY = h * 0.53;
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.roundRect(cupX - 16, cupY, 32, 22, [2, 2, 10, 10]);
+        ctx.fill();
+
+        // Rising animated steam wisps
+        const steamOffset = Math.sin(frame * 0.12 + idx) * 4;
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cupX - 5, cupY - 4);
+        ctx.quadraticCurveTo(cupX - 10 + steamOffset, cupY - 16, cupX - 3, cupY - 26);
+        ctx.stroke();
+      });
+    }
+  };
+
   const renderDownloadableCanvasVideo = async (
     lines: string[],
     script: { speaker: string; text: string }[]
@@ -397,7 +571,6 @@ export default function App() {
     canvas.width = aspectRatio === '16:9' ? 960 : 540;
     canvas.height = aspectRatio === '16:9' ? 540 : 960;
 
-    // Preload custom photo if selected
     const activeChars = characters.filter((c) => selectedChars.includes(c.id));
     const loadedImages: Record<string, HTMLImageElement> = {};
     for (const c of activeChars) {
@@ -433,11 +606,10 @@ export default function App() {
 
       recorder.start();
 
-      // Speak full AI-generated script with matched Female/Male voice
       const fullSpeech = script.map((s) => s.text).join(' ');
       speakWithSelectedVoice(fullSpeech);
 
-      const totalFrames = 210; // 7 seconds at 30fps
+      const totalFrames = 210;
       let frame = 0;
 
       const drawAvatar = (
@@ -447,11 +619,30 @@ export default function App() {
         radius: number,
         isSpeaking: boolean
       ) => {
+        const accent = char?.stageAccent || '#38bdf8';
+
+        // Vivid glowing aura behind active speaker
         if (isSpeaking) {
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 4;
+          const pulse = Math.sin(frame * 0.28) * 6;
+          const aura = ctx.createRadialGradient(
+            cx,
+            cy,
+            radius * 0.8,
+            cx,
+            cy,
+            radius + 24 + pulse
+          );
+          aura.addColorStop(0, accent);
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = aura;
           ctx.beginPath();
-          ctx.arc(cx, cy, radius + 6 + Math.sin(frame * 0.3) * 5, 0, Math.PI * 2);
+          ctx.arc(cx, cy, radius + 24 + pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius + 5 + pulse * 0.5, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -464,13 +655,25 @@ export default function App() {
           ctx.drawImage(img, cx - radius, cy - radius, radius * 2, radius * 2);
           ctx.restore();
         } else {
-          ctx.fillStyle = isSpeaking ? '#3f3f46' : '#18181b';
+          const avatarGrad = ctx.createLinearGradient(
+            cx - radius,
+            cy - radius,
+            cx + radius,
+            cy + radius
+          );
+          avatarGrad.addColorStop(0, accent);
+          avatarGrad.addColorStop(1, '#1e293b');
+          ctx.fillStyle = avatarGrad;
           ctx.beginPath();
           ctx.arc(cx, cy, radius, 0, Math.PI * 2);
           ctx.fill();
 
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 20px sans-serif';
+          ctx.font = 'bold 21px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(char?.initials || 'AI', cx, cy + 7);
         }
@@ -480,67 +683,104 @@ export default function App() {
         const w = canvas.width;
         const h = canvas.height;
 
-        ctx.fillStyle = '#09090b';
-        ctx.fillRect(0, 0, w, h);
+        // 1. Paint vivid scene backdrop
+        drawRichSceneBackdrop(ctx, w, h, frame);
 
-        ctx.fillStyle = '#18181b';
-        ctx.fillRect(0, 0, w, 52);
-        ctx.fillStyle = '#f4f4f5';
-        ctx.font = 'bold 15px sans-serif';
+        // 2. Translucent glass top header bar
+        ctx.fillStyle = 'rgba(9, 9, 11, 0.72)';
+        ctx.fillRect(0, 0, w, 50);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(
-          `OMNISTUDIO AI • ${mode.toUpperCase()} • ${voiceGender.toUpperCase()} VOICE`,
+          `OMNISTUDIO AI • ${mode.toUpperCase()} STUDIO • ${voiceGender.toUpperCase()} VOICE`,
           24,
-          32
+          31
         );
 
         if (mode === 'classroom') {
-          const stageW = aspectRatio === '16:9' ? w * 0.3 : w - 48;
-          const stageH = aspectRatio === '16:9' ? h - 140 : 180;
-          ctx.fillStyle = '#18181b';
-          ctx.fillRect(24, 72, stageW, stageH);
+          const stageW = aspectRatio === '16:9' ? w * 0.29 : w - 48;
+          const stageH = aspectRatio === '16:9' ? h - 138 : 175;
+
+          // Frosted Presenter Stage Card
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+          ctx.beginPath();
+          ctx.roundRect(24, 68, stageW, stageH, 14);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
 
           drawAvatar(
             activeChars[0],
             24 + stageW / 2,
-            72 + stageH * 0.42,
-            40,
+            68 + stageH * 0.42,
+            42,
             true
           );
 
+          // Presenter Name Pill
+          ctx.fillStyle = '#0ea5e9';
+          ctx.beginPath();
+          ctx.roundRect(
+            24 + stageW / 2 - 68,
+            68 + stageH * 0.72,
+            136,
+            28,
+            14
+          );
+          ctx.fill();
+
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px sans-serif';
+          ctx.font = 'bold 13px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(
             activeChars[0]?.name || 'Teacher',
             24 + stageW / 2,
-            72 + stageH * 0.78
+            68 + stageH * 0.72 + 18
           );
           ctx.textAlign = 'left';
 
+          // Vivid Emerald-Teal Chalkboard with Wooden Frame
           const boardX = aspectRatio === '16:9' ? stageW + 44 : 24;
-          const boardY = aspectRatio === '16:9' ? 72 : 268;
+          const boardY = aspectRatio === '16:9' ? 68 : 260;
           const boardW = aspectRatio === '16:9' ? w - stageW - 68 : w - 48;
-          const boardH = aspectRatio === '16:9' ? h - 140 : h - 350;
+          const boardH = aspectRatio === '16:9' ? h - 138 : h - 340;
 
-          ctx.fillStyle = '#14261c';
-          ctx.fillRect(boardX, boardY, boardW, boardH);
-          ctx.strokeStyle = '#3f3f46';
-          ctx.lineWidth = 4;
-          ctx.strokeRect(boardX, boardY, boardW, boardH);
+          const boardGrad = ctx.createLinearGradient(
+            boardX,
+            boardY,
+            boardX + boardW,
+            boardY + boardH
+          );
+          boardGrad.addColorStop(0, '#064e3b');
+          boardGrad.addColorStop(1, '#022c22');
+          ctx.fillStyle = boardGrad;
+          ctx.beginPath();
+          ctx.roundRect(boardX, boardY, boardW, boardH, 12);
+          ctx.fill();
+
+          // Warm wooden board border
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+
+          // Chalk tray at bottom of board
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(boardX - 4, boardY + boardH - 4, boardW + 8, 10);
 
           const visibleCount = Math.min(
             lines.length,
             Math.floor((frame / totalFrames) * (lines.length + 1)) + 1
           );
-          ctx.fillStyle = '#ecfdf5';
           for (let i = 0; i < visibleCount; i++) {
+            ctx.fillStyle = i === 0 ? '#fde047' : '#ecfdf5';
             ctx.font = i === 0 ? 'bold 17px monospace' : '15px monospace';
             ctx.fillText(
               lines[i],
-              boardX + 20,
-              boardY + 40 + i * 36,
-              boardW - 40
+              boardX + 22,
+              boardY + 42 + i * 36,
+              boardW - 44
             );
           }
         } else {
@@ -551,26 +791,44 @@ export default function App() {
 
           activeChars.forEach((char, idx) => {
             const cx = 24 + spacing * idx + spacing / 2;
-            const cy = h * 0.35;
+            const cy = h * 0.36;
             const isSpeaking = idx === activeSpeakerIdx % count;
 
-            drawAvatar(char, cx, cy, 40, isSpeaking);
+            drawAvatar(char, cx, cy, 42, isSpeaking);
+
+            // Vivid Name Tag Pill below each character
+            ctx.fillStyle = isSpeaking
+              ? char.stageAccent
+              : 'rgba(15, 23, 42, 0.82)';
+            ctx.beginPath();
+            ctx.roundRect(cx - 52, cy + 50, 104, 24, 12);
+            ctx.fill();
+
             ctx.fillStyle = '#ffffff';
-            ctx.font = '13px sans-serif';
+            ctx.font = 'bold 12px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(char.name, cx, cy + 62);
+            ctx.fillText(char.name, cx, cy + 66);
           });
           ctx.textAlign = 'left';
 
-          ctx.fillStyle = '#18181b';
-          ctx.fillRect(24, h * 0.54, w - 48, 86);
-          ctx.fillStyle = '#d4d4d8';
-          ctx.font = '14px sans-serif';
+          // Frosted Scene Banner Card
+          ctx.fillStyle = 'rgba(9, 9, 11, 0.72)';
+          ctx.beginPath();
+          ctx.roundRect(24, h * 0.58, w - 48, 78, 12);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 14px sans-serif';
           lines.slice(0, 3).forEach((l, idx) => {
-            ctx.fillText(l, 40, h * 0.54 + 26 + idx * 22, w - 80);
+            if (idx > 0) ctx.fillStyle = '#f4f4f5';
+            ctx.fillText(l, 40, h * 0.58 + 25 + idx * 21, w - 80);
           });
         }
 
+        // Bottom Live Subtitle Bar with Vivid Accent Border
         const currentLineObj =
           script[
             Math.min(
@@ -578,14 +836,20 @@ export default function App() {
               Math.floor((frame / totalFrames) * script.length)
             )
           ];
-        ctx.fillStyle = '#18181b';
-        ctx.fillRect(24, h - 56, w - 48, 40);
+        ctx.fillStyle = 'rgba(9, 9, 11, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(24, h - 58, w - 48, 42, 10);
+        ctx.fill();
+        ctx.strokeStyle = mode === 'classroom' ? '#10b981' : '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 14px sans-serif';
         ctx.fillText(
           `${currentLineObj.speaker}: "${currentLineObj.text}"`,
           38,
-          h - 31,
+          h - 32,
           w - 76
         );
 
@@ -621,10 +885,15 @@ export default function App() {
       generatedLines = aiResult.lines;
       generatedScript = aiResult.script;
     } catch {
-      setApiSourceBadge('Offline Fallback');
+      setApiSourceBadge('Local Studio Mode');
       const lead =
         characters.find((c) => c.id === selectedChars[0])?.name || 'Presenter';
-      generatedLines = [`TOPIC: ${prompt}`, 'Step 1: Core Concept', 'Step 2: Worked Example'];
+      generatedLines = [
+        `TOPIC: ${prompt}`,
+        'Step 1: Core Concept & Definition',
+        'Step 2: Visual Walkthrough & Key Rules',
+        'Step 3: Solved Example & Summary',
+      ];
       generatedScript = [
         { speaker: lead, text: `Let us explore ${prompt} step by step.` },
       ];
@@ -635,7 +904,7 @@ export default function App() {
 
     setProgressPct(65);
     setProgressStep(
-      `2/4 Applying ${voiceAge} ${voiceGender} voice & rendering video...`
+      `2/4 Rendering vivid ${mode} stage with ${voiceAge} ${voiceGender} voice...`
     );
 
     const videoUrl = await renderDownloadableCanvasVideo(
@@ -740,7 +1009,7 @@ export default function App() {
                     mode === 'classroom' ? 'text-zinc-300' : 'text-zinc-500'
                   }`}
                 >
-                  Teacher + live math board
+                  Teacher + emerald math board
                 </div>
               </button>
 
@@ -769,7 +1038,7 @@ export default function App() {
                     mode === 'story' ? 'text-zinc-300' : 'text-zinc-500'
                   }`}
                 >
-                  Grandma narration in any language
+                  Starry moonlit Grandma stage
                 </div>
               </button>
 
@@ -804,7 +1073,7 @@ export default function App() {
                     mode === 'cafe' ? 'text-zinc-300' : 'text-zinc-500'
                   }`}
                 >
-                  Multi-person roundtable talk
+                  Warm sunlit cafe roundtable
                 </div>
               </button>
             </div>
@@ -1097,7 +1366,8 @@ export default function App() {
                     : 'Your AI-generated video will appear here ready to play and download.'}
                 </p>
                 <p className="text-[11px] text-zinc-500 mt-1">
-                  Powered by Gemini 2.5 AI for any topic, story, or math lesson.
+                  Vivid scenes for Classroom Boards, Moonlit Bedtime Stories, and
+                  Morning Cafe Groups.
                 </p>
               </div>
             )}
@@ -1111,7 +1381,7 @@ export default function App() {
                   </span>
                 </div>
                 {mode === 'classroom' && boardLines.length > 0 && (
-                  <div className="bg-zinc-900 text-zinc-100 font-mono text-xs p-3 rounded-lg space-y-1">
+                  <div className="bg-emerald-950 text-emerald-50 border border-amber-600/50 font-mono text-xs p-3 rounded-lg space-y-1">
                     {boardLines.map((line, i) => (
                       <div key={i}>{line}</div>
                     ))}
